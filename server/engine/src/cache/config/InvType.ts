@@ -81,6 +81,12 @@ export default class InvType extends ConfigType {
     runweight = false; // inv contributes to weight
     dummyinv = false; // inv only accepts objs with dummyitem=inv_only
 
+    // rs-sdk: shops keep a separate stock for every player (see ShopStocks). Content still declares them
+    // scope=shared; what sets them apart from truly shared invs, like the Party Room chest, is restocking.
+    get personalStock(): boolean {
+        return this.scope === InvType.SCOPE_SHARED && this.restock;
+    }
+
     decode(code: number, dat: Packet) {
         if (code === 1) {
             this.scope = dat.g1();

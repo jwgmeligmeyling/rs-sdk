@@ -64,6 +64,7 @@ import ScriptProvider from '#/engine/script/ScriptProvider.js';
 import ScriptRunner from '#/engine/script/ScriptRunner.js';
 import ScriptState from '#/engine/script/ScriptState.js';
 import ServerTriggerType from '#/engine/script/ServerTriggerType.js';
+import { ShopStocks } from '#/engine/ShopStocks.js';
 import { WorldStat } from '#/engine/WorldStat.js';
 import Zone from '#/engine/zone/Zone.js';
 import Isaac from '#/io/Isaac.js';
@@ -128,8 +129,6 @@ class World {
 
     private static readonly TICKRATE: number = Environment.NODE_TICKRATE;
 
-    private static readonly INV_STOCKRATE: number = 100; // 1m shop restocks
-
     private static readonly PLAYER_SAVERATE: number = 1500; // 15m autosave
     private static readonly PLAYER_COORDLOGRATE: number = 50; // 30s server check-in
     // periodic position/skills/ip snapshots for long-term visualizations: movers are
@@ -156,8 +155,10 @@ class World {
     // the game/zones map
     readonly gameMap: GameMap = new GameMap(Environment.node.members);
 
-    // shared inventories (shops)
+    // shared inventories
     readonly invs: Set<Inventory> = new Set();
+    // rs-sdk: each player's own shop stock
+    readonly shopStocks: ShopStocks = new ShopStocks();
 
     // entities
     readonly loginRequests: Map<string, ClientSocket> = new Map(); // waiting for response from login server
@@ -275,10 +276,13 @@ class World {
 
         if (clearInvs) {
             this.invs.clear();
+            this.shopStocks.clear();
             for (let id = 0; id < InvType.count; id++) {
                 const inv = InvType.get(id);
 
-                if (inv.scope === InvType.SCOPE_SHARED) {
+                if (inv.personalStock) {
+                    continue; // created when a player first looks at it
+                } else if (inv.scope === InvType.SCOPE_SHARED) {
                     this.invs.add(Inventory.fromType(id));
                 } else if (inv.scope === InvType.SCOPE_TEMP) {
                     for (const player of this.playerLoop.all()) {
@@ -1454,40 +1458,10 @@ class World {
         // - reset invs (world)
         for (const inv of this.invs) {
             inv.resetTracking();
-
-            // Increase or Decrease shop stock
-            const invType = InvType.get(inv.type);
-
-            if (!invType.restock || !invType.stockcount || !invType.stockrate) {
-                continue;
-            }
-
-            for (let index: number = 0; index < inv.items.length; index++) {
-                const item = inv.items[index];
-                if (!item) {
-                    continue;
-                }
-                // Item stock is under min
-                if (item.count < invType.stockcount[index] && tick % invType.stockrate[index] === 0) {
-                    inv.add(item.id, 1, index);
-                    inv.update = true;
-                    continue;
-                }
-                // Item stock is over min
-                if (item.count > invType.stockcount[index] && tick % invType.stockrate[index] === 0) {
-                    inv.remove(item.id, 1, index);
-                    inv.update = true;
-                    continue;
-                }
-
-                // Item stock is not listed, such as general stores
-                // Tested on low and high player count worlds, ever 1 minute stock decreases.
-                if (invType.allstock && !invType.stockcount[index] && tick % World.INV_STOCKRATE === 0) {
-                    inv.remove(item.id, 1, index);
-                    inv.update = true;
-                }
-            }
         }
+
+        // - reset invs (shops)
+        this.shopStocks.cleanup(tick);
 
         rsbuf.cleanup();
 
@@ -1593,8 +1567,8 @@ class World {
     }
 
     getInventory(inv: number): Inventory | null {
-        if (inv === -1) {
-            return null;
+        if (inv === -1 || InvType.get(inv)?.personalStock) {
+            return null; // the world has no copy of a shop, only players do
         }
 
         for (const inventory of this.invs) {
