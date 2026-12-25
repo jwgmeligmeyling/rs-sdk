@@ -78,6 +78,7 @@ if(oc_category($clue) = trail_clue_medium) @trail_clue_medium_loc_interact($clue
 else @trail_clue_easy_loc_interact($clue);
 
 [proc,trail_complete]
+~pity_trail_received;
 ~clear_trail_progress;
 mes("Well done you've completed the Treasure Trail!");
 ~music_jingle("treasure hunt win");
@@ -87,10 +88,23 @@ queue(trail_give_reward, 0, 0);
 
 [queue,trail_give_reward]
 def_int $slot = 0;
+def_boolean $banked = false;
 while ($slot < inv_size(trail_rewardinv)) {
-    if (inv_getnum(trail_rewardinv, $slot) > 0) {
-        inv_movefromslot(trail_rewardinv, inv, $slot);
+    def_int $count = inv_getnum(trail_rewardinv, $slot);
+    if ($count > 0) {
+        def_obj $item = inv_getobj(trail_rewardinv, $slot);
+        // rs-sdk: with bad luck protection a dozen uniques can come at once. What does not fit goes to the bank,
+        // and only if that is full too to the ground.
+        if (inv_itemspace(inv, $item, $count, inv_size(inv)) = false & inv_itemspace(bank, oc_uncert($item), $count, inv_size(bank)) = true) {
+            inv_moveitem_uncert(trail_rewardinv, bank, $item, $count);
+            $banked = true;
+        } else {
+            inv_movefromslot(trail_rewardinv, inv, $slot);
+        }
     }
     $slot = calc($slot + 1);
 }
 inv_clear(trail_rewardinv);
+if ($banked = true) {
+    mes("You can't carry it all, so the rest of your reward was sent to your bank.");
+}

@@ -1,0 +1,116 @@
+// rs-sdk: bad luck protection for treasure trail rewards, see pity.rs2.
+// A casket is several rolls. Each of these counts all $rolls of it, puts the uniques that are due in
+// the reward and returns how many of them were rare. The odds are those of trail_clue_*_reward.rs2.
+
+// 1/84 for the rare table, 1/15 for the item
+[proc,pity_trail_easy](int $rolls)(int)
+def_int $rare = 0;
+$rare = add($rare, ~pity_trail_item(black_platebody_trim, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_platelegs_trim, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_full_helm_trim, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_kiteshield_trim, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_platebody_gold, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_platelegs_gold, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_full_helm_gold, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_kiteshield_gold, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(highwaymanmask, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(berret_blue, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(berret_black, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(berret_white, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(boots_wizard, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_plateskirt_trim, $rolls, 1260));
+$rare = add($rare, ~pity_trail_item(black_plateskirt_gold, $rolls, 1260));
+~pity_trail_godpages(multiply($rolls, 83), 28224);
+return($rare);
+
+// 1/66 for the rare table, 1/14 for the item
+[proc,pity_trail_medium](int $rolls)(int)
+def_int $rare = 0;
+$rare = add($rare, ~pity_trail_item(boots_ranger, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_full_helm_trim, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_platebody_trim, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_platelegs_trim, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_kiteshield_trim, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_platebody_gold, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_platelegs_gold, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_full_helm_gold, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_kiteshield_gold, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(headband_red, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(headband_black, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(headband_brown, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_plateskirt_trim, $rolls, 924));
+$rare = add($rare, ~pity_trail_item(adamant_plateskirt_gold, $rolls, 924));
+~pity_trail_godpages(multiply($rolls, 65), 21384);
+return($rare);
+
+// 1/45 for the rare table, 1/31 for the item
+[proc,pity_trail_hard](int $rolls)(int)
+def_int $rare = 0;
+$rare = add($rare, ~pity_trail_item(robinhoodhat, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_trim, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platebody_trim, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_trim, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_trim, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_gold, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platebody_gold, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_gold, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_gold, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(piratehat, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(cavalier_brown, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(cavalier_dark, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(cavalier_black, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_zamorak, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platebody_zamorak, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_zamorak, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_zamorak, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_guthix, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platebody_guthix, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_guthix, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_guthix, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_saradomin, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platebody_saradomin, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_saradomin, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_saradomin, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_guthix, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_saradomin, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_zamorak, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_trim, $rolls, 1395));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_gold, $rolls, 1395));
+// one of the 31 is the nested table, half of which is gilded armour
+$rare = add($rare, ~pity_trail_item(rune_platebody_goldplate, $rolls, 13950));
+$rare = add($rare, ~pity_trail_item(rune_platelegs_goldplate, $rolls, 13950));
+$rare = add($rare, ~pity_trail_item(rune_full_helm_goldplate, $rolls, 13950));
+$rare = add($rare, ~pity_trail_item(rune_plateskirt_goldplate, $rolls, 13950));
+$rare = add($rare, ~pity_trail_item(rune_kiteshield_goldplate, $rolls, 13950));
+~pity_trail_godpages(multiply($rolls, 44), 11340);
+return($rare);
+
+// 1/12 for each page once the normal table lands on them
+[proc,pity_trail_godpages](int $chance, int $size)
+~pity_trail_item(holy_book_s_page1, $chance, $size);
+~pity_trail_item(holy_book_s_page2, $chance, $size);
+~pity_trail_item(holy_book_s_page3, $chance, $size);
+~pity_trail_item(holy_book_s_page4, $chance, $size);
+~pity_trail_item(holy_book_z_page1, $chance, $size);
+~pity_trail_item(holy_book_z_page2, $chance, $size);
+~pity_trail_item(holy_book_z_page3, $chance, $size);
+~pity_trail_item(holy_book_z_page4, $chance, $size);
+~pity_trail_item(holy_book_g_page1, $chance, $size);
+~pity_trail_item(holy_book_g_page2, $chance, $size);
+~pity_trail_item(holy_book_g_page3, $chance, $size);
+~pity_trail_item(holy_book_g_page4, $chance, $size);
+
+[proc,pity_trail_item](namedobj $item, int $chance, int $size)(int)
+if (~pity_due($item, $chance, $size) = false) {
+    return(0);
+}
+inv_add(trail_rewardinv, $item, 1);
+return(1);
+
+// Whatever the casket holds starts its count over.
+[proc,pity_trail_received]
+def_int $slot = 0;
+while ($slot < inv_size(trail_rewardinv)) {
+    ~pity_reset(inv_getobj(trail_rewardinv, $slot));
+    $slot = add($slot, 1);
+}

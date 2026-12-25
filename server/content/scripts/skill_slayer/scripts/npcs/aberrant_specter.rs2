@@ -58,9 +58,14 @@ if (npc_findhero = ^false) {
 // the level is from https://web.archive.org/web/20050212065440/http://www.tip.it/runescape/index.php?rs2monster_id=436; the rate is a later one
 ~trail_hardcluedrop(128, npc_coord);
 
+~pity_drop(mystic_robe_bottom_dark, 1, 512);
+~pity_drop(lava_battlestaff, 1, 128);
+~pity_shared_tables(0, 5, 128);
+
 // pre roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_robe_bottom_dark, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_robe_bottom_dark);
     return;
 }
 
@@ -71,6 +76,7 @@ if ($random < 3) {
     obj_add(npc_coord, mithril_kiteshield, 1, ^lootdrop_duration);
 } else if ($random < 5) {
     obj_add(npc_coord, lava_battlestaff, 1, ^lootdrop_duration);
+    ~pity_reset(lava_battlestaff);
 } else if ($random < 6) {
     obj_add(npc_coord, adamant_platelegs, 1, ^lootdrop_duration);
 } else if ($random < 7) {

@@ -105,6 +105,8 @@ if(npc_findhero = ^false) {
     return;
 }
 if_close;
+~pity_shared_tables(0, 1, 128);
+
 // they dont drop bones, idk why the wiki says they do
 def_int $random = random(128);
 

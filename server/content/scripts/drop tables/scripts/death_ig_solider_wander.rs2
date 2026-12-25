@@ -5,13 +5,19 @@ if (npc_findhero = ^false) {
 }
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(black_claws, 1, 128);
+~pity_shared_tables(0, 2, 128);
+
 def_int $random = random(128);
 
 if ($random < 1) obj_add(npc_coord, steel_full_helm, 1, ^lootdrop_duration);
 else if ($random < 10) obj_add(npc_coord, black_dart, 6, ^lootdrop_duration);
 else if ($random < 23) obj_add(npc_coord, black_knife, 6, ^lootdrop_duration);
 else if ($random < 25) obj_add(npc_coord, steel_claws, 1, ^lootdrop_duration);
-else if ($random < 26) obj_add(npc_coord, black_claws, 1, ^lootdrop_duration);
+else if ($random < 26) {
+    obj_add(npc_coord, black_claws, 1, ^lootdrop_duration);
+    ~pity_reset(black_claws);
+}
 else if ($random < 27) obj_add(npc_coord, steel_bar, 1, ^lootdrop_duration);
 else if ($random < 28) obj_add(npc_coord, mithril_bar, 1, ^lootdrop_duration);
 else if ($random < 36) obj_add(npc_coord, ~randomherb, ^lootdrop_duration);

@@ -4,6 +4,10 @@ if (npc_findhero = ^false) {
     return;
 }
 
+~pity_drop(dragon_chainbody, 1, 128);
+~pity_drop(lava_battlestaff, 2, 128);
+~pity_shared_tables(0, 6, 128);
+
 def_int $random = random(128);
 
 // https://web.archive.org/web/20060412010923/http://www.runehq.com/RHQMonsterView.php?id=244
@@ -73,6 +77,7 @@ if ($random < 14) { // 14/128 guess: drop log 16/128, 4/128 osrs
     obj_add(npc_coord, rune_chainbody, 1, ^lootdrop_duration);
 } else if ($random < 16) { // 2/128 guess: drop log 0.63/128, 2/128 osrs
     obj_add(npc_coord, lava_battlestaff, 1, ^lootdrop_duration);
+    ~pity_reset(lava_battlestaff);
 } else if ($random < 19) { // 3/128: drop log 3/128
     obj_add(npc_coord, rune_warhammer, 1, ^lootdrop_duration);
 } else if ($random < 22) { // 3/128 guess: drop log 2/128
@@ -105,6 +110,7 @@ if ($random < 14) { // 14/128 guess: drop log 16/128, 4/128 osrs
     obj_add(npc_coord, lobster, 7, ^lootdrop_duration);
 } else if ($random < 122) { // 1/128, 1 roll in osrs
     obj_add(npc_coord, dragon_chainbody, 1, ^lootdrop_duration);
+    ~pity_reset(dragon_chainbody);
 } else if ($random < 128) { // 7/128 guess, drop log suggests 11/128
     obj_add(npc_coord, ~randomjewel, ^lootdrop_duration);
 }

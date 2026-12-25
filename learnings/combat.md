@@ -118,6 +118,16 @@ const groundItems = await sdk.scanGroundItems();
 const loot = groundItems.filter(i => /hide|bones|coins/i.test(i.name));
 ```
 
+### Unique Drops Have Bad Luck Protection
+
+A 1/N unique drops on your Nth kill at the latest (dragon chainbody: 128 Kalphite Queens, abyssal whip: 512 abyssal
+demons). The count is per item, carries over between monsters that share the drop, survives logging out, and starts over
+when you get one. The drop you are owed lands on the ground **next to** the normal drop, so scan for it after every kill.
+
+Clue caskets and shade chests work the same way, but give what you are owed straight to your inventory. Many clue
+uniques can come due in the same casket: what does not fit is sent to your bank, and the reward window only shows the
+first nine.
+
 ### Limit Pickups Per Loop
 
 Pick up a few items (e.g. 3), then return to combat. Prevents getting stuck in infinite loot loops:

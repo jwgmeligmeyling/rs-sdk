@@ -21,6 +21,9 @@ obj_add(npc_coord, dragonhide_black, 1, ^lootdrop_duration);
 ~trail_hardcluedrop(128, npc_coord);
 
 
+~pity_drop(dragon_med_helm, 1, 128);
+~pity_shared_tables(8, 2, 128);
+
 def_int $random = random(128);
 
 if ($random < 10) { // osrs
@@ -29,6 +32,7 @@ if ($random < 10) { // osrs
     obj_add(npc_coord, adamant_platebody, 1, ^lootdrop_duration);
 } else if ($random < 20) { // osrs
     obj_add(npc_coord, dragon_med_helm, 1, ^lootdrop_duration);
+    ~pity_reset(dragon_med_helm);
 } else if ($random < 30) { // osrs's runite bolts (probably added when xbows were released)
     obj_add(npc_coord, bronze_arrow, 310, ^lootdrop_duration);
 } else if ($random < 40) { // osrs

@@ -249,8 +249,9 @@ Reserved (fixed since 289; upstream `377-wip` tops out at interface 18785 / varp
       (`interface.pack` + same ids in `interface.order`). Free: the interface format lists
       component ids explicitly, so the gap costs no bytes. Ids must stay below 65535 (the format's
       root marker). Add new custom interfaces after 40753.
-- [ ] **Varps 1000+** — `pvp_death_mark` **1000**. Saves store varps by id, so a fixed id means no
-      more save migrations. Cost: per-player `vars`/`varsString` arrays are sized to the max id.
+- [ ] **Varps 1000+** — `pvp_death_mark` **1000**, the bad luck counters `pity_*` **1003–1109**. Saves store varps by id, so a fixed id means no
+      more save migrations. Add new ones after 1109 and update the varp checksum in `tools/pack/config/PackShared.ts`
+      (`.varp checksum mismatch!` in the build). Cost: per-player `vars`/`varsString` arrays are sized to the max id.
       `PlayerLoading.load` still moves a value found at **358** (its 274 id) to `pvp_death_mark`;
       safe because 289's varp 358 is temp-scoped and never saved. Keep that shim until no pre-289
       saves remain (prod saves + `market.sqlite` checkpoints).
@@ -447,6 +448,20 @@ Upgrade hazards:
 - [ ] **Npcs that walk through walls** (branch `slayer-2005`, for Werewolf Skullball). `PathingEntity.takeStep` skips collision for an npc
       that is `moverestrict=passthru` and `blockwalk=none`; only `waa_skullball` is.
       Verify: play a game of Skullball; the ball passes all ten goals.
+- [ ] **Bad luck protection for unique drops** (`scripts/pity/`, wholly added) — a 1/N unique comes on the Nth try at the
+      latest, counted per player and per item since the last one. Lucky rolls keep their odds. Read the header of
+      `pity.rs2` for what counts as a unique. Pieces in upstream files, all easily lost in a sync that re-takes them:
+      - one `~pity_shared_tables(ultrarare, jewel, size)` line in every death script that can roll `~ultrarare_getitem`
+        or `~randomjewel` (79 of them), and `~pity_reset` in `shared_droptables.rs2`;
+      - `~pity_drop` + `~pity_reset` in every script with a unique of its own (KQ, KBD, metal dragons, Slayer monsters, …);
+      - `~pity_trail_*` in the three `trail_clue_*_reward.rs2`, `~pity_trail_received` in `trail_complete`, and
+        `[trail_rewardinv]` at `size=64` in `player.inv` (9 upstream), because many clue uniques can come due at once.
+        For the same reason `[queue,trail_give_reward]` sends what the player cannot carry to the bank (upstream: ground);
+      - `~pity_shade_cloth` and `~pity_reset(fine_cloth)` in `mortton_catacombs.rs2`.
+
+      The odds are written out a second time in those lines: **change a drop table and its pity line together.**
+      Verify: `bun test server/engine/test/pity.test.ts` (requires built engine content). It plays out every roll of every
+      table and fails when a line is missing, has the wrong odds, or comes late.
 - [ ] Smithing arrowheads + telegrab + nails fixes live in content history; they're additive
       and survive rebases, but re-run a smoke test if smithing/magic behaves oddly.
 
