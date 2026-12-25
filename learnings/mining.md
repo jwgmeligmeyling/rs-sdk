@@ -18,6 +18,20 @@ const rock = state?.nearbyLocs
   .sort((a, b) => a.distance - b.distance)[0];
 ```
 
+## Sharing a Rock
+
+You don't race other miners for ore. Everyone mining a rock gets it at the speed
+they would alone, and it doesn't empty with the first ore someone else gets, so
+there is no need to avoid rocks that are in use. It can still empty before you:
+
+- if you are not mining it yet, stopped for more than a few seconds, or keep
+  breaking off your swings;
+- if another miner had an ore from it before you started. They can carry on (or
+  come back) while the rock still stands, but it doesn't wait for you then.
+
+After your own ore you also keep mining the same rock for as long as it stays up.
+To move on, just target another one.
+
 ## Mining Action
 
 ```typescript

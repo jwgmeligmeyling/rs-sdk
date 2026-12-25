@@ -5,7 +5,13 @@ if (~macro_event_allowed = false) {
 }
 switch_int (random(calc(~macro_event_general_count + 3))) {
     case 0 : ~macro_event_lost_pickaxe_spawn;
-    case 1 : ~macro_event_gas_spawn;
+    case 1 :
+        // rs-sdk: gas would take the rock away from anyone else mining it
+        if (loc_gather_shared = true) {
+            ~macro_event_rock_golem_spawn;
+        } else {
+            ~macro_event_gas_spawn;
+        }
     case 2 : ~macro_event_rock_golem_spawn;
     case default : ~macro_event_general_spawn(~macro_event_set_random);
 }

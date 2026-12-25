@@ -66,8 +66,10 @@ if (%action_delay < map_clock) {
         %action_delay = calc(map_clock + 5);
         %skill_anim = calc(map_clock + 5);
     }
+    loc_gather_start(%action_delay); // rs-sdk: see chop_jungle
     p_oploc(1);
 } else {
+    loc_gather_start(%action_delay); // rs-sdk: also when the delay started on another tree
     if (loc_category = jungle_bush) {
         mes("You swing your machete at the jungle plant.");
     }
@@ -114,8 +116,10 @@ if(loc_category = jungle_bush) {
 // this tick is when you get you get a roll. so that means that skill clock is set next tick after roll is given
 if (%action_delay < map_clock) {
     %action_delay = calc(map_clock + 4);
+    loc_gather_start(%action_delay); // rs-sdk
 }
 if (%action_delay = map_clock) {
+    loc_gather_roll;
     // get lows and highs
     if(loc_category = jungle_bush) sound_synth(woodchop_4, 1, 10); // double sound
     def_int $respawnrate = db_getfield($data, woodcutting_trees:respawnrate, 0);
@@ -132,7 +136,10 @@ if (%action_delay = map_clock) {
         }
         if (random($deplete_chance) <= 2) {
             $respawnrate = ~scale_by_playercount($respawnrate);
-            loc_change(loc_param(next_loc_stage), $respawnrate);
+            // rs-sdk: you still hack your way through, but the jungle stays up for anyone else chopping it (see get_logs)
+            if (loc_gather_deplete(true, $respawnrate) = true) {
+                loc_change(loc_param(next_loc_stage), $respawnrate);
+            }
             // set skill anim so it doesnt continue after depletion
             anim(null, 0);
             def_coord $dest = coord;

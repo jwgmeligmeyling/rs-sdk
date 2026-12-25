@@ -24,6 +24,14 @@ const chopOpt = tree.optionsWithIndex.find(o => /chop/i.test(o.text));
 await sdk.sendInteractLoc(tree.x, tree.z, tree.id, chopOpt.opIndex);
 ```
 
+## Sharing a Tree
+
+You don't race other players for logs. Everyone chopping a tree gets logs at the
+speed they would alone, and the logs others get don't bring it down on you, so
+there is no need to avoid trees that are in use. It can still fall early if you
+are not chopping it yet, stopped for more than a few seconds, keep breaking off
+your swings, or started after someone else had already used up their share of it.
+
 ## Tree Locations
 
 | Location | Coordinates | Tree Types |

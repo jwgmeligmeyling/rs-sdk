@@ -148,6 +148,19 @@ next sync.
       dropped without it. Replaced King of the Hill (migration `20260926000000_runite_mine`
       drops `koth_capture`).
       Verify: `grep -n "runite_mined" ../content/scripts/skill_mining/scripts/mining.rs2 && grep -n "RUNITE_MINED" src/engine/script/handlers/DebugOps.ts`
+- [ ] **Shared rocks and trees** — players on the same rock or tree don't use it up for each other: each
+      gets the share it would have given them alone (a rock's one ore, or logs until their own depletion
+      roll), and it stays until everyone working on it has had theirs. A player who had their share carries on
+      meanwhile, but only waits for those who were there before that, and only rolling keeps holding a loc:
+      without those two rules, second accounts could keep a runite rock up forever. State lives on the loc
+      (`entity/LocGatherers.ts`, `Loc.gatherers`, dropped in `Loc.change()`/`revert()`). Content reports
+      every swing (wherever `%action_delay` is set), roll and success with `loc_gather_start`/`loc_gather_roll`/`loc_gather_deplete`
+      (10018-10020: `engine.rs2`, `ScriptOpcode.ts`, `ScriptOpcodePointers.ts`, `LocOps.ts`) in `mining.rs2`,
+      `woodcut.rs2` and `jungle_tree.rs2`. **A script that calls `loc_change` for a depleted rock or tree
+      without asking `loc_gather_deplete` first takes it away from everyone else.** `loc_gather_shared`
+      (10021) keeps the ent and gas random events off a loc someone else is using.
+      `MAX_ROLL_TICKS` must stay above the slowest roll interval (bronze pickaxe, 8 ticks).
+      Verify: `bun test test/shared-gathering.test.ts` (needs `bun run build`)
 - [ ] **Implicit Iron Man hiscores** — new accounts start eligible (`Player.ironman = true`); existing saves
       load ineligible. State is a tagged 14-byte block after the v10 save body (`IRONMAN_SAVE_TAG`), NOT a
       `SAV_VERSION` bump: older servers reject newer versions, so a bump would lock players out on rollback.

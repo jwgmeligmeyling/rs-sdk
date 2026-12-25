@@ -57,6 +57,7 @@ if (%action_delay < map_clock) {
         return;
     }
     %action_delay = calc(map_clock + 3);
+    loc_gather_start(%action_delay); // rs-sdk: see get_logs
     p_oploc(1);
     return;
 }
@@ -92,6 +93,7 @@ if (inzone(^miscellania_lower_bound, ^miscellania_upper_bound, coord) = true) {
 // https://youtu.be/T3IRz4hZcjc?si=4jBFvTwMwqPXuAxf&t=63
 // sound on first chop
 anim(oc_param($axe, woodcutting_anim), 0);
+loc_gather_start(%action_delay); // rs-sdk: also when the delay started on another tree
 sound_synth(woodchop, 1, 0);
 mes("You swing your axe at the tree.");
 if (%action_delay = map_clock) {
@@ -152,6 +154,7 @@ if (inv_freespace(inv) < 1) {
 
 if (%action_delay < map_clock) {
     %action_delay = calc(map_clock + 3);
+    loc_gather_start(%action_delay); // rs-sdk
 } else if (%action_delay = map_clock) {
     anim(oc_param($axe, woodcutting_anim), 0);
     @get_logs($data, $axe);
@@ -159,7 +162,10 @@ if (%action_delay < map_clock) {
 
 p_oploc(3);
 
+// rs-sdk: players chopping the same tree don't use it up for each other. Each of them rolls to deplete it
+// as if they were alone, and it stays until that roll has come up for everyone who was chopping it.
 [label,get_logs](dbrow $data, obj $axe)
+loc_gather_roll;
 // get lows and highs
 def_int $tree_chance_low;
 def_int $tree_chance_high;
@@ -181,8 +187,12 @@ if (stat_random(woodcutting, $tree_chance_low, $tree_chance_high) = true) {
         stat_advance(woodcutting, db_getfield($data, woodcutting_trees:productexp, 0));
         inv_add(inv, $product, 1);
     }
+    def_boolean $spent = false;
     if (random($deplete_chance) = 0) {
-        $respawnrate = ~scale_by_playercount($respawnrate);
+        $spent = true;
+    }
+    $respawnrate = ~scale_by_playercount($respawnrate);
+    if (loc_gather_deplete($spent, $respawnrate) = true) {
         loc_change(loc_param(next_loc_stage), $respawnrate);
         anim(null, 0);
         return;
