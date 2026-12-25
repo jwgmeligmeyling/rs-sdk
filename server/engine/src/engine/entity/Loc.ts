@@ -1,6 +1,7 @@
 import { locShapeLayer } from '#/engine/routefinder/index.js';
 
 import { EntityLifeCycle } from '#/engine/entity/EntityLifeCycle.js';
+import LocGatherers from '#/engine/entity/LocGatherers.js';
 import NonPathingEntity from '#/engine/entity/NonPathingEntity.js';
 import World from '#/engine/World.js';
 
@@ -10,6 +11,7 @@ export default class Loc extends NonPathingEntity {
 
     // runtime properties
     private currentInfo: number;
+    private _gatherers: LocGatherers | null = null;
 
     constructor(level: number, x: number, z: number, width: number, length: number, lifecycle: EntityLifeCycle, type: number, shape: number, angle: number) {
         super(level, x, z, width, length, lifecycle);
@@ -47,12 +49,19 @@ export default class Loc extends NonPathingEntity {
         return this.baseInfo & 0x3fff;
     }
 
+    // rs-sdk: players sharing this loc as a gathering resource
+    get gatherers(): LocGatherers {
+        return (this._gatherers ??= new LocGatherers());
+    }
+
     change(type: number, shape: number, angle: number) {
         this.currentInfo = this.packInfo(type, shape, angle);
+        this._gatherers = null;
     }
 
     revert() {
         this.currentInfo = this.baseInfo;
+        this._gatherers = null;
     }
 
     turn() {

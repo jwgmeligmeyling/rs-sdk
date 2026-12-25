@@ -1046,6 +1046,18 @@ const ScriptOpcodePointers: {
     },
     [ScriptOpcode.IRONMAN_OBJ_USED]: {
         require: ['active_obj', 'active_player']
+    },
+    [ScriptOpcode.LOC_GATHER_START]: {
+        require: ['active_loc', 'active_player']
+    },
+    [ScriptOpcode.LOC_GATHER_ROLL]: {
+        require: ['active_loc', 'active_player']
+    },
+    [ScriptOpcode.LOC_GATHER_DEPLETE]: {
+        require: ['active_loc', 'active_player']
+    },
+    [ScriptOpcode.LOC_GATHER_SHARED]: {
+        require: ['active_loc', 'active_player']
     }
 };
 

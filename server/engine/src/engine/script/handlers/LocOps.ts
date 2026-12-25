@@ -11,7 +11,7 @@ import { LocIterator } from '#/engine/script/ScriptIterators.js';
 import { ScriptOpcode } from '#/engine/script/ScriptOpcode.js';
 import { ActiveLoc } from '#/engine/script/ScriptPointer.js';
 import { CommandHandlers } from '#/engine/script/ScriptRunner.js';
-import { check, CoordValid, DurationValid, LocAngleValid, LocShapeValid, LocTypeValid, ParamTypeValid, SeqTypeValid } from '#/engine/script/ScriptValidators.js';
+import { check, CoordValid, DurationValid, LocAngleValid, LocShapeValid, LocTypeValid, NumberPositive, ParamTypeValid, SeqTypeValid } from '#/engine/script/ScriptValidators.js';
 import World from '#/engine/World.js';
 
 const LocOps: CommandHandlers = {
@@ -132,6 +132,29 @@ const LocOps: CommandHandlers = {
 
     [ScriptOpcode.LOC_SHAPE]: state => {
         state.pushInt(check(state.activeLoc.shape, LocShapeValid));
+    },
+
+    // rs-sdk: shared rocks and trees, see LocGatherers
+    [ScriptOpcode.LOC_GATHER_START]: state => {
+        const due = check(state.popInt(), NumberPositive);
+
+        state.activeLoc.gatherers.start(state.activePlayer.hash64, due, World.currentTick);
+    },
+
+    [ScriptOpcode.LOC_GATHER_ROLL]: state => {
+        state.activeLoc.gatherers.roll(state.activePlayer.hash64, World.currentTick);
+    },
+
+    [ScriptOpcode.LOC_GATHER_DEPLETE]: state => {
+        const [spent, respawn] = state.popInts(2);
+
+        check(respawn, DurationValid);
+
+        state.pushInt(state.activeLoc.gatherers.deplete(state.activePlayer.hash64, spent === 1, respawn, World.currentTick) ? 1 : 0);
+    },
+
+    [ScriptOpcode.LOC_GATHER_SHARED]: state => {
+        state.pushInt(state.activeLoc.gatherers.isShared(state.activePlayer.hash64, World.currentTick) ? 1 : 0);
     }
 };
 

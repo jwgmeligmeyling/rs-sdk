@@ -1086,3 +1086,14 @@
 [command,ironman_pvp_xp](int $xp)
 // info: Used up the current ground object without picking it up
 [command,ironman_obj_used]
+
+// rs-sdk: rocks and trees shared by several players. Everyone gathers as if they were alone, and the
+// loc stays until everyone working on it has had their share (engine LocGatherers.ts)
+// info: The player swings at the current loc, which leads to a roll on cycle $due
+[command,loc_gather_start](int $due)
+// info: The player rolls for a resource from the current loc
+[command,loc_gather_roll]
+// info: The player gathered a resource. $spent is whether that would have depleted the loc for $respawn cycles had they been alone. Return true if the loc has to be depleted now
+[command,loc_gather_deplete](boolean $spent, int $respawn)(boolean)
+// info: Return true if another player is gathering from the current loc
+[command,loc_gather_shared]()(boolean)
