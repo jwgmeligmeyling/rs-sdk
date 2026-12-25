@@ -12,12 +12,12 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 ~trail_mediumcluedrop(128, npc_coord);
 
 // pre roll
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_boots_light, 1, ^lootdrop_duration);
     return;
 }
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 122, 123);
 if ($random < 21) {
     obj_add(npc_coord, limpwurt_root, 1, ^lootdrop_duration);
 } else if ($random < 37) {

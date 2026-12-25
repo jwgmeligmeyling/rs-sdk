@@ -4,7 +4,7 @@ if (npc_findhero = ^false) {
     return;
 }
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 121, 122);
 
 // https://web.archive.org/web/20060412010923/http://www.runehq.com/RHQMonsterView.php?id=244
 // https://web.archive.org/web/20060519005015/http://www.runescapecommunity.com/index.php?showtopic=487780

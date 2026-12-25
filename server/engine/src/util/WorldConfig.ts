@@ -23,6 +23,7 @@ export interface WorldConfig {
         autoSubscribeMembers: boolean;
         xpRate: number;
         slayerXpRate: number;
+        dropRate: number; // rs-sdk: multiplies the odds of unique npc drops and the size of stackable ones
         production: boolean;
         minimumWealthValueEvent: number;
         debug: boolean;
@@ -102,6 +103,7 @@ export function createDefaultWorldConfig(): WorldConfig {
             autoSubscribeMembers: true,
             xpRate: 25, // rs-sdk: accelerated XP for botting (matches prior 254 default)
             slayerXpRate: 10, // rs-sdk: Slayer is slower than the rest, or 99 takes 3-4 tasks
+            dropRate: 1, // rs-sdk: 1 = unchanged drop tables
             production: false,
             minimumWealthValueEvent: 10,
             debug: true,
@@ -245,6 +247,7 @@ export function migrateFromLegacyEnv(defaults: WorldConfig, env: Record<string, 
     config.node.autoSubscribeMembers = tryParseBoolean(env.NODE_AUTO_SUBSCRIBE_MEMBERS, config.node.autoSubscribeMembers);
     config.node.xpRate = tryParseInt(env.NODE_XPRATE, config.node.xpRate);
     config.node.slayerXpRate = tryParseInt(env.NODE_SLAYER_XPRATE, config.node.slayerXpRate);
+    config.node.dropRate = tryParseInt(env.NODE_DROPRATE, config.node.dropRate);
     config.node.production = tryParseBoolean(env.NODE_PRODUCTION, config.node.production);
     config.node.minimumWealthValueEvent = tryParseInt(env.NODE_MINIMUM_WEALTH_VALUE_EVENT, config.node.minimumWealthValueEvent);
     config.node.debug = tryParseBoolean(env.NODE_DEBUG, config.node.debug);

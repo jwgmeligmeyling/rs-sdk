@@ -86,12 +86,12 @@ obj_add(npc_coord, ashes, 1, ^lootdrop_duration);
 
 // pre roll: dropped mauls too when they came out, https://web.archive.org/web/20050403215330/http://www.runehq.com/cache/viewMonster437.php
 // the rate is the gargoyle's
-if (random(512) < 2) {
+if (~unique_random(512, 0, 2) < 2) {
     obj_add(npc_coord, granite_maul, 1, ^lootdrop_duration);
     return;
 }
 
-def_int $random = random(116);
+def_int $random = ~unique_random(116, 22, 23);
 
 if ($random < 2) {
     obj_add(npc_coord, steel_2h_sword, 1, ^lootdrop_duration);

@@ -79,7 +79,7 @@ if ($random < 32) {
 // Name leaked
 [proc,ultrarare_getitem]()(namedobj, int)
 def_int $random = 0;
-$random = random(128);
+$random = ~unique_random(128, 21, 22);
 
 if ($random < 3) {
     return (naturerune, 67);
@@ -123,7 +123,7 @@ if ($random < 3) {
 
 // Name unconfirmed
 [proc,megararetable]()(namedobj, int)
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 0, 15);
 def_namedobj $drop = null;
 if ($random < 8) { $drop = rune_spear; }
 else if ($random < 12) { $drop = dragonshield_a; }

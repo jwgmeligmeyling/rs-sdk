@@ -17,7 +17,7 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
 def_int $random;
 
-if (random(1024) < 5) {
+if (~unique_random(1024, 0, 5) < 5) {
     $random = random(5);
     if ($random = 0) obj_add(npc_coord, lava_battlestaff, 1, ^lootdrop_duration);
     else if ($random < 3) obj_add(npc_coord, mystic_boots_dark, 1, ^lootdrop_duration);

@@ -32,7 +32,7 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, abyssal_whip, 1, ^lootdrop_duration);
     return;
 }

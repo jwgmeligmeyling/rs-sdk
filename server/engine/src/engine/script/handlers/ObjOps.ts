@@ -3,6 +3,7 @@ import ObjType from '#/cache/config/ObjType.js';
 import { ParamHelper } from '#/cache/config/ParamHelper.js';
 import ParamType from '#/cache/config/ParamType.js';
 import { CoordGrid } from '#/engine/CoordGrid.js';
+import { scaleDropCount } from '#/engine/DropRate.js';
 import { EntityLifeCycle } from '#/engine/entity/EntityLifeCycle.js';
 import Obj from '#/engine/entity/Obj.js';
 import { ObjIterator } from '#/engine/script/ScriptIterators.js';
@@ -37,8 +38,11 @@ const ObjOps: CommandHandlers = {
             return;
         }
 
-        if (!objType.stackable || count === 1) {
-            for (let i = 0; i < count; i++) {
+        // rs-sdk: stackable npc drops are multiplied by the drop rate
+        const amount = scaleDropCount(state, objType, count);
+
+        if (!objType.stackable || amount === 1) {
+            for (let i = 0; i < amount; i++) {
                 const obj: Obj = new Obj(position.level, position.x, position.z, EntityLifeCycle.DESPAWN, objId, 1);
                 World.addObj(obj, state.activePlayer.hash64, duration);
 
@@ -46,7 +50,7 @@ const ObjOps: CommandHandlers = {
                 state.pointerAdd(ActiveObj[state.intOperand]);
             }
         } else {
-            const obj: Obj = new Obj(position.level, position.x, position.z, EntityLifeCycle.DESPAWN, objId, count);
+            const obj: Obj = new Obj(position.level, position.x, position.z, EntityLifeCycle.DESPAWN, objId, amount);
             World.addObj(obj, state.activePlayer.hash64, duration);
 
             state.activeObj = obj;
