@@ -267,6 +267,43 @@ for (const { loc: name, products, slow, fast, ticks, rock } of resources) {
     });
 }
 
+for (const { loc: name, products, slow, fast, ticks } of resources) {
+    check(`${name}: for as long as it stands, both players gather exactly as if they had it to themselves`, () => {
+        // The same player with the same dice, alone on one that never runs out.
+        const deplete = ScriptRunner.HANDLERS[ScriptOpcode.LOC_GATHER_DEPLETE];
+        const endless = (worker: Worker, until: number) => {
+            ScriptRunner.HANDLERS[ScriptOpcode.LOC_GATHER_DEPLETE] = (state: ScriptState) => {
+                state.popInts(2);
+                state.pushInt(0);
+            };
+            try {
+                return gather(site(name), products, [worker], until).gains.get(worker.player)!;
+            } finally {
+                ScriptRunner.HANDLERS[ScriptOpcode.LOC_GATHER_DEPLETE] = deplete;
+            }
+        };
+        const total = [0, 0];
+        let extra = 0;
+        for (let round = 0; round < 60; round++) {
+            const workers: Worker[] = [
+                { player: first, tools: [round & 1 ? fast : slow], seed: 2400 + round, start: 1 + (round % 3) },
+                { player: second, tools: [round & 2 ? fast : slow], seed: 2600 + round, start: 1 + (round % 4) }
+            ];
+            const { gains, stages } = gather(site(name), products, workers, ticks);
+            const emptied = stages[1].at;
+            for (const [i, worker] of workers.entries()) {
+                const got = gains.get(worker.player)!.filter(t => t < emptied);
+                const expected = endless(worker, emptied).filter(t => t < emptied);
+                assert.deepEqual(got, expected, `round ${round}: ${worker.player.username}, emptied at ${emptied}`);
+                total[i] += got.length;
+                extra += Math.max(0, got.length - 1);
+            }
+        }
+        console.log(`     ${total[0]} and ${total[1]} gathered before it ran out`);
+        assert(total[0] > 0 && total[1] > 0 && (extra > 0 || name === 'copperrock1' || name === 'ironrock1'), 'nothing to compare');
+    });
+}
+
 check('a miner who already had their ore keeps mining at full speed while another is waiting for theirs', () => {
     // At level 99 a coal rock takes the fast miner far less time than the slow one.
     let extra = 0;
