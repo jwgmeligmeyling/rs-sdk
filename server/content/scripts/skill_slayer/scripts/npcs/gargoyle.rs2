@@ -31,16 +31,16 @@ if (npc_findhero = ^false) {
 ~trail_hardcluedrop(128, npc_coord);
 
 // pre roll
-def_int $random = ~unique_random(512, 0, 3);
-if ($random = 0) {
+def_int $pre_roll;
+def_int $random;
+$pre_roll, $random = ~unique_random_pre(512, 3, 128, 126, 127);
+if ($pre_roll = 0) {
     obj_add(npc_coord, mystic_robe_top_dark, 1, ^lootdrop_duration);
     return;
-} else if($random < 3) {
+} else if($pre_roll < 3) {
     obj_add(npc_coord, granite_maul, 1, ^lootdrop_duration);
     return;
 }
-
-$random = ~unique_random(128, 126, 127);
 
 if ($random < 2) {
     obj_add(npc_coord, steel_2h_sword, 1, ^lootdrop_duration);

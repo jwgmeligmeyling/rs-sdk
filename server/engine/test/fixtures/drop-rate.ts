@@ -4,6 +4,8 @@ import { strict as assert } from 'node:assert';
 const { default: World } = await import('../../src/engine/World.js');
 const { default: ObjType } = await import('../../src/cache/config/ObjType.js');
 const { default: NpcType } = await import('../../src/cache/config/NpcType.js');
+const { default: InvType } = await import('../../src/cache/config/InvType.js');
+const { default: VarPlayerType } = await import('../../src/cache/config/VarPlayerType.js');
 const { default: FontType } = await import('../../src/cache/config/FontType.js');
 const { default: Packet } = await import('../../src/io/Packet.js');
 const { default: Npc } = await import('../../src/engine/entity/Npc.js');
@@ -28,6 +30,10 @@ p.x = 3420; p.z = 3546; p.level = 0;
 p.slot = 1; W.assignPlayerUid(p);
 W.players[1] = p;
 W.playerLoop?.add?.(1n, p);
+
+const setVar = (name: string, value: number) => p.vars[VarPlayerType.getId(name)] = value;
+const wear = (name: string) => p.getInventory(InvType.WORN)!.set(0, { id: ObjType.getId(name), count: 1 });
+setVar('viking', 10); // the Fremennik shield only drops once The Fremennik Trials is complete
 
 let got: { name: string; count: number; stackable: boolean }[] = [];
 W.addObj = (o: any) => { const t = ObjType.get(o.type); got.push({ name: t.debugname!, count: o.count, stackable: t.stackable }); };
@@ -86,22 +92,24 @@ for (const [total, from, to] of [[8, 0, 1], [8, 3, 5], [8, 7, 8]]) {
     }
 }
 
-// Every unique, at the odds of its own table (1 in ...) and with what is rolled before it.
-const uniques: [npc: string, obj: string, odds: number, before?: number][] = [
+// Every unique, at its odds per kill. One in the main table is only rolled for when the pre roll finds nothing.
+const uniques: [npc: string, obj: string, odds: number][] = [
     ['slayer_abyssal', 'abyssal_whip', 1 / 512],
     ['slayer_nechryael', 'granite_maul', 2 / 512],
-    ['slayer_nechryael', 'rune_armoured_boots', 1 / 116, 2 / 512],
+    ['slayer_nechryael', 'rune_armoured_boots', (510 / 512) * (1 / 116)],
     ['slayer_gargoyle', 'granite_maul', 2 / 512],
     ['slayer_gargoyle', 'mystic_robe_top_dark', 1 / 512],
-    ['slayer_gargoyle', 'adamant_armoured_boots', 1 / 128, 3 / 512],
+    ['slayer_gargoyle', 'adamant_armoured_boots', (509 / 512) * (1 / 128)],
     ['slayer_infernal_mage_1', 'mystic_hat_dark', 2 / 1024],
     ['slayer_infernal_mage_1', 'mystic_boots_dark', 2 / 1024],
+    ['slayer_infernal_mage_1', 'lava_battlestaff', 1 / 1024],
     ['slayer_abberant_spectre_1', 'mystic_robe_bottom_dark', 1 / 512],
+    ['slayer_abberant_spectre_1', 'lava_battlestaff', (511 / 512) * (1 / 128)],
     ['slayer_banshee_1', 'mystic_gloves_dark', 1 / 512],
     ['slayer_crawling_hand_1', 'mystic_gloves_light', 1 / 512],
     ['slayer_rockslug', 'mystic_gloves_light', 1 / 512],
     ['slayer_cockatrice', 'mystic_boots_light', 1 / 512],
-    ['slayer_cockatrice', 'iron_armoured_boots', 1 / 128, 1 / 512],
+    ['slayer_cockatrice', 'iron_armoured_boots', (511 / 512) * (1 / 128)],
     ['slayer_basilisk', 'mystic_hat_light', 1 / 512],
     ['slayer_kursk_1', 'mystic_robe_top_light', 1 / 512],
     ['slayer_turoth', 'mystic_robe_bottom_light', 1 / 512],
@@ -113,42 +121,93 @@ const uniques: [npc: string, obj: string, odds: number, before?: number][] = [
     ['iron_dragon', 'dragon_platelegs', 1 / 512],
     ['steel_dragon', 'dragon_platelegs', 1 / 256],
     ['kalphite_flyingqueen', 'dragon_chainbody', 1 / 128],
-    ['troll_general', 'granite_shield', 1 / 128]
+    ['troll_general', 'granite_shield', 1 / 128],
+    ['death_ig_solider_wander', 'black_claws', 1 / 128],
+    ['viking_guard', 'viking_shield', 1 / 128],
+    ['viking_man2', 'viking_shield', 1 / 512]
 ];
 const results = new Map<string, Record<number, ReturnType<typeof kill>>>();
 for (const npc of new Set([...uniques.map(u => u[0]), 'king_dragon', 'goblin', 'chicken'])) {
     results.set(npc, { 1: kill(npc, 1), 20: kill(npc, 20) });
 }
-for (const [npc, obj, odds, before = 0] of uniques) {
+for (const [npc, obj, odds] of uniques) {
     for (const rate of [1, 20]) {
         const seen = results.get(npc)![rate].odds[obj] ?? 0;
-        console.log(`${npc} ${obj} x${rate}: ${(seen * 100).toFixed(2)}% (${(odds * rate * (1 - before * rate) * 100).toFixed(2)}%)`);
-        near(`${npc} ${obj} at rate ${rate}`, seen, odds * rate * (1 - before * rate));
+        console.log(`${npc} ${obj} x${rate}: ${(seen * 100).toFixed(2)}% (${(odds * rate * 100).toFixed(2)}%)`);
+        near(`${npc} ${obj} at rate ${rate}`, seen, odds * rate);
     }
 }
+// Nothing else drops more often: a roll next to a unique's would, if it were counted as the unique's.
+const shared = ['dragon_med_helm', 'rune_spear', 'dragonshield_a', 'dragon_spear'];
+for (const [npc, r] of results) {
+    for (const [obj, odds] of Object.entries(r[20].odds)) {
+        if (shared.includes(obj) || uniques.some(u => u[0] === npc && u[1] === obj)) continue;
+        const was = r[1].odds[obj] ?? 0, sd = Math.sqrt((2 * Math.max(was, 1 / kills)) / kills);
+        assert(odds <= was + 6 * sd + 5 / kills, `${npc} ${obj}: ${(odds * 100).toFixed(3)}% at rate 20, ${(was * 100).toFixed(3)}% at rate 1`);
+    }
+}
+// Once a monster's uniques are all it drops, they still come up in proportion.
+const maxed = kill('slayer_nechryael', 1000).odds;
+near('granite_maul at rate 1000', maxed.granite_maul, 232 / 742);
+near('rune_armoured_boots at rate 1000', maxed.rune_armoured_boots, 510 / 742);
 
 // The shared rare drop tables, called on their own: they are reached too rarely to see through a kill.
-for (const rate of [1, 4, 20]) {
+const tally = (name: string, rate: number) => {
     Environment.node.dropRate = rate;
-    const tally = (name: string) => {
-        const seen: Record<string, number> = {}, script = ScriptProvider.getByName(`[proc,${name}]`)!;
-        for (let i = 0; i < kills; i++) {
-            const s = ScriptRunner.init(script, newNpc('king_dragon'));
-            s._activePlayer = p; s.pointerAdd(ScriptPointer.ActivePlayer);
-            assert.equal(ScriptRunner.execute(s), ScriptState.FINISHED);
-            s.popInt();
-            const obj = s.popInt();
-            const n = obj === -1 || obj === 0 ? 'nothing' : ObjType.get(obj).debugname!;
-            seen[n] = (seen[n] ?? 0) + 1 / kills;
-        }
-        return seen;
-    };
-    const mega = tally('megararetable'), all = Math.min(1, (15 * rate) / 128);
-    near(`rune_spear at rate ${rate}`, mega.rune_spear, (all * 8) / 15);
-    near(`dragonshield_a at rate ${rate}`, mega.dragonshield_a, (all * 4) / 15);
-    near(`dragon_spear at rate ${rate}`, mega.dragon_spear, (all * 3) / 15);
-    near(`dragon_med_helm at rate ${rate}`, tally('ultrarare_getitem').dragon_med_helm, rate / 128);
+    const seen: Record<string, number> = {}, script = ScriptProvider.getByName(`[proc,${name}]`)!;
+    for (let i = 0; i < kills; i++) {
+        const s = ScriptRunner.init(script, newNpc('king_dragon'));
+        s._activePlayer = p; s.pointerAdd(ScriptPointer.ActivePlayer);
+        assert.equal(ScriptRunner.execute(s), ScriptState.FINISHED);
+        s.popInt();
+        const obj = s.popInt();
+        const n = obj === -1 || obj === 0 ? 'nothing' : ObjType.get(obj).debugname!;
+        seen[n] = (seen[n] ?? 0) + 1 / kills;
+    }
+    return seen;
+};
+const mega = { rune_spear: 8, dragonshield_a: 4, dragon_spear: 3 };
+for (const rate of [1, 4, 20, 1000]) {
+    const seen = tally('ultrarare_getitem', rate), all = Math.min(1, (rate * 353) / 16384);
+    near(`dragon_med_helm at rate ${rate}`, seen.dragon_med_helm, (all * 128) / 353);
+    for (const [obj, n] of Object.entries(mega)) near(`${obj} at rate ${rate}`, seen[obj] ?? 0, (all * n * 15) / 353);
+    near(`coins at rate ${rate}`, seen.coins ?? 0, ((1 - all) * 21 * 128) / (16384 - 353));
 }
+// randomjewel only leads to those three once Legends' Quest is complete, and nearly twice as often with a ring of wealth.
+for (const obj of Object.keys(mega)) assert.equal(tally('randomjewel', 500)[obj], undefined, `${obj} without Legends' Quest`);
+setVar('legendsquest', 75);
+for (const [total, rate] of [[128, 1], [128, 500], [65, 1], [65, 400]]) {
+    if (total === 65) wear('ring_of_wealth');
+    const seen = tally('randomjewel', rate), all = (rate * 15) / (total * 128);
+    for (const [obj, n] of Object.entries(mega)) near(`${obj} from randomjewel (${total}) at rate ${rate}`, seen[obj] ?? 0, (all * n) / 15);
+    near(`uncut_sapphire from randomjewel (${total}) at rate ${rate}`, seen.uncut_sapphire, ((1 - all) * 32 * 128) / (total * 128 - 15));
+}
+
+// The Black Knight Titan is finished off by the player's own script, and its loot is added there.
+wear('excalibur');
+const titanStacks = (rate: number) => {
+    Environment.node.dropRate = rate;
+    const seen = new Set<string>();
+    for (let i = 0; i < 3000; i++) {
+        const npc = newNpc('black_knight_titan');
+        W.getNpc = () => npc;
+        p.delayed = false;
+        got = [];
+        const s = ScriptRunner.init(ScriptProvider.getByName('[queue,queue_defeat_titan]')!, p, null, [npc.uid]);
+        let r = ScriptRunner.execute(s);
+        for (let n = 0; n < 20 && r !== ScriptState.FINISHED && r !== ScriptState.ABORTED; n++) r = ScriptRunner.execute(s);
+        assert.equal(r, ScriptState.FINISHED, 'the Titan is not defeated');
+        for (const g of got) {
+            if (g.name === 'rune_javelin') continue; // from randomjewel, too rare to be sure to see
+            if (g.stackable) seen.add(`${g.name} ${g.count / rate}`);
+            else assert.equal(g.count, 1, `the Titan dropped a stack of ${g.name}`);
+        }
+    }
+    return [...seen].sort();
+};
+const titan = titanStacks(1);
+assert(titan.includes('coins 88') && titan.includes('steel_arrow 10'));
+assert.deepEqual(titanStacks(20), titan);
 
 // Stacks are multiplied, notes included, and everything else still drops one at a time and at its own odds.
 for (const [npc, r] of results) {

@@ -35,13 +35,21 @@ if ($random < 32) {
 
 // Name leaked
 [proc,randomjewel]()(namedobj, int)
-def_int $random = 0;
-
+def_int $total = 128;
 if (inv_total(worn, ring_of_wealth) > 0 & map_members = ^true) {
-    $random = random(65);
-} else {
-    $random = random(128);
+    $total = 65;
 }
+// rs-sdk: the unique rolls are the 15 in 128 of roll 61 that megararetable has an item for. This rolls for both at once,
+// as scaling only the second would stop at 128 / 15 times.
+def_int $uniques = 0;
+if (map_members = ^true & %legendsquest = ^legends_complete) {
+    $uniques = 15;
+}
+def_int $random = ~unique_random(multiply($total, 128), 7808, add(7808, $uniques)); // 7808 = 61 * 128
+if ($random >= 7808 & $random < add(7808, $uniques)) {
+    return (~megararetable(sub($random, 7808)));
+}
+$random = divide($random, 128);
 
 if ($random < 32) {
     return (uncut_sapphire, 1);
@@ -66,7 +74,7 @@ if ($random < 32) {
 } else if ($random < 65) {
     if (map_members = ^true) {
         if ($random < 62 & %legendsquest = ^legends_complete) {
-            return (~megararetable);
+            return (~megararetable(15));
         }
         if (coordz(coord) > 6400) {
             return (chaos_talisman, 1);
@@ -78,8 +86,18 @@ if ($random < 32) {
 
 // Name leaked
 [proc,ultrarare_getitem]()(namedobj, int)
-def_int $random = 0;
-$random = ~unique_random(128, 21, 22);
+// rs-sdk: the unique rolls are the med helm's 1 in 128, and the 15 in 128 of the 15 megararetable rolls that have an item.
+// Again rolled for at once, in 128 * 128: scaled apart, the helm would take the place of the megararetable rolls.
+def_int $random = ~unique_random(16384, 0, 353); // 353 = 128 + 15 * 15
+if ($random < 128) {
+    return (dragon_med_helm, 1);
+} else if ($random < 353) {
+    return (~megararetable(divide(sub($random, 128), 15)));
+}
+$random = divide(sub($random, 353), 128);
+if ($random >= 21) {
+    $random = add($random, 1); // roll 21 was the med helm
+}
 
 if ($random < 3) {
     return (naturerune, 67);
@@ -99,8 +117,6 @@ if ($random < 3) {
     return (rune_battleaxe, 1);
 } else if ($random < 21) {
     return (rune_sq_shield, 1);
-} else if ($random < 22) {
-    return (dragon_med_helm, 1);
 } else if ($random < 23) {
     return (rune_kiteshield, 1);
 } else if ($random < 44) {
@@ -118,12 +134,12 @@ if ($random < 3) {
 } else if ($random < 113) {
     return (~randomjewel);
 } else if ($random < 128) {
-    return (~megararetable);
+    return (~megararetable(15));
 }
 
 // Name unconfirmed
-[proc,megararetable]()(namedobj, int)
-def_int $random = ~unique_random(128, 0, 15);
+// rs-sdk: takes its random(128), as the tables above scale the rolls below 15 along with their own
+[proc,megararetable](int $random)(namedobj, int)
 def_namedobj $drop = null;
 if ($random < 8) { $drop = rune_spear; }
 else if ($random < 12) { $drop = dragonshield_a; }

@@ -158,7 +158,12 @@ if (npc_findhero = ^false) {
 ~trail_easycluedrop(128, npc_coord);
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
-def_int $random = random(512);
+def_int $random;
+if (%viking = ^viking_complete) {
+    $random = ~unique_random(512, 171, 172);
+} else {
+    $random = random(512);
+}
 
 if ($random < 100) {
     obj_add(npc_coord, bronze_warhammer, 1, ^lootdrop_duration);

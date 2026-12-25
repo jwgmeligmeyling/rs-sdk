@@ -1069,8 +1069,8 @@
 // info: Return true if the world has random events enabled
 [command,map_random_events]()(boolean)
 
-// rs-sdk: drop rate multiplier of this world, 1 or more. Drop tables use it through ~unique_random; obj_add already
-// multiplies stackable npc drops
+// rs-sdk: drop rate multiplier of this world, 1 or more. Drop tables use it through ~unique_random. obj_add already
+// multiplies stackable drops in an npc's own ai_queue; elsewhere, ~loot_add does
 [command,map_drop_rate]()(int)
 
 // rs-sdk: physical Grand Exchange booth interaction.
