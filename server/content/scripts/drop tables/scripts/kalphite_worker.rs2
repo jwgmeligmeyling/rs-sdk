@@ -6,6 +6,8 @@ gosub(npc_death);
 if (npc_findhero = ^false) {
     return;
 }
+~pity_shared_tables(0, 3, 128);
+
 def_int $random = random(128);
 if ($random < 3) {
     obj_add(npc_coord, iron_sword, 1, ^lootdrop_duration);

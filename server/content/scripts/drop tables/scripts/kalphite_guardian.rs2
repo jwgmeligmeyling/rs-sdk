@@ -6,6 +6,8 @@ gosub(npc_death);
 if (npc_findhero = ^false) {
     return;
 }
+~pity_shared_tables(1, 5, 128);
+
 def_int $random = random(128);
 
 if ($random < 4) {

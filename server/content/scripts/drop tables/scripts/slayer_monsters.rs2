@@ -6,9 +6,13 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(mystic_gloves_light, 1, 512);
+~pity_shared_tables(0, 2, 128);
+
 // pre-roll, listed on http://runehq.com on 5 Feb 2005; the rate is the other monsters'
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_gloves_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_gloves_light);
     return;
 }
 
@@ -49,6 +53,9 @@ if (npc_findhero = ^false) {
 // Default drop from config.
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(bronze_armoured_boots, 1, 128);
+~pity_shared_tables(0, 1, 128);
+
 def_int $random = random(128);
 
 if ($random < 22) {
@@ -83,6 +90,7 @@ if ($random < 22) {
     obj_add(npc_coord, coins, 10, ^lootdrop_duration);
 } else if ($random < 72) {
     obj_add(npc_coord, bronze_armoured_boots, 1, ^lootdrop_duration);
+    ~pity_reset(bronze_armoured_boots);
 } else if ($random < 73) {
     obj_add(npc_coord, ~randomjewel, ^lootdrop_duration);
 }
@@ -101,9 +109,13 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 //Tertiary
 ~trail_easycluedrop(128, npc_coord);
 
+~pity_drop(mystic_gloves_dark, 1, 512);
+~pity_shared_tables(0, 2, 128);
+
 // pre-roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_gloves_dark, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_gloves_dark);
     return;
 }
 
@@ -164,6 +176,9 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // the level is from https://web.archive.org/web/20050212065812/http://www.tip.it/runescape/index.php?rs2monster_id=422; the rate is a later one
 ~trail_mediumcluedrop(128, npc_coord);
 
+~pity_drop(steel_armoured_boots, 1, 128);
+~pity_shared_tables(0, 3, 128);
+
 def_int $random = random(128);
 
 if ($random < 4) {
@@ -176,6 +191,7 @@ if ($random < 4) {
     obj_add(npc_coord, mithril_chainbody, 1, ^lootdrop_duration);
 } else if ($random < 14) {
     obj_add(npc_coord, steel_armoured_boots, 1, ^lootdrop_duration);
+    ~pity_reset(steel_armoured_boots);
 } else if ($random < 15) {
     obj_add(npc_coord, adamant_med_helm, 1, ^lootdrop_duration);
 } else if ($random < 36) {
@@ -213,9 +229,13 @@ if (npc_findhero = ^false) {
 // Default drop from config.
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(mystic_hat_light, 1, 512);
+~pity_shared_tables(0, 5, 128);
+
 // pre-roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_hat_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_hat_light);
     return;
 }
 
@@ -270,6 +290,9 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(black_armoured_boots, 1, 128);
+~pity_shared_tables(0, 4, 128);
+
 def_int $random = random(128);
 if ($random < 7) {
     obj_add(npc_coord, coins, 10, ^lootdrop_duration);
@@ -297,6 +320,7 @@ if ($random < 7) {
     obj_add(npc_coord, steel_scimitar, 1, ^lootdrop_duration);
 } else if ($random < 105) {
     obj_add(npc_coord, black_armoured_boots, 1, ^lootdrop_duration);
+    ~pity_reset(black_armoured_boots);
 } else if ($random < 106) {
     obj_add(npc_coord, mithril_sq_shield, 1, ^lootdrop_duration);
 } else if ($random < 107) {
@@ -329,6 +353,9 @@ if (npc_findhero = ^false) {
 // the level is from https://web.archive.org/web/20050212065652/http://www.tip.it/runescape/index.php?rs2monster_id=424; the rate is a later one
 ~trail_hardcluedrop(128, npc_coord);
 
+~pity_drop(mithril_armoured_boots, 1, 128);
+~pity_shared_tables(0, 4, 128);
+
 def_int $random = random(128);
 
 if ($random < 11) {
@@ -341,6 +368,7 @@ if ($random < 11) {
     obj_add(npc_coord, mithril_kiteshield, 1, ^lootdrop_duration);
 } else if ($random < 24) {
     obj_add(npc_coord, mithril_armoured_boots, 1, ^lootdrop_duration);
+    ~pity_reset(mithril_armoured_boots);
 } else if ($random < 25) {
     obj_add(npc_coord, rune_full_helm, 1, ^lootdrop_duration);
 } else if ($random < 64) {
@@ -381,9 +409,13 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // Tertiary
 ~trail_hardcluedrop(128, npc_coord);
 
+~pity_drop(mystic_robe_top_light, 1, 512);
+~pity_shared_tables(0, 6, 124);
+
 // pre roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_robe_top_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_robe_top_light);
     return;
 }
 
@@ -448,8 +480,12 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // the level is from https://web.archive.org/web/20050212070057/http://www.tip.it/runescape/index.php?rs2monster_id=425; the rate is a later one
 ~trail_hardcluedrop(128, npc_coord);
 
+~pity_drop(mystic_robe_bottom_light, 1, 512);
+~pity_shared_tables(0, 5, 128);
+
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_robe_bottom_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_robe_bottom_light);
     return;
 }
 

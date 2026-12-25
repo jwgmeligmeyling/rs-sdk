@@ -32,8 +32,12 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(abyssal_whip, 1, 512);
+~pity_shared_tables(2, 5, 128);
+
 if (random(512) = 0) {
     obj_add(npc_coord, abyssal_whip, 1, ^lootdrop_duration);
+    ~pity_reset(abyssal_whip);
     return;
 }
 

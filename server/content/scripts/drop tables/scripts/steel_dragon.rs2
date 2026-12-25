@@ -6,8 +6,12 @@ if (npc_findhero = ^true) {
     obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
     obj_add(npc_coord, steel_bar, 5, ^lootdrop_duration);
 
+    ~pity_drop(dragon_platelegs, 1, 256);
+    ~pity_shared_tables(4, 4, 128);
+
     if (random(256) = 0) {
         obj_add(npc_coord, dragon_platelegs, 1, ^lootdrop_duration);
+        ~pity_reset(dragon_platelegs);
         return ();
     }
 

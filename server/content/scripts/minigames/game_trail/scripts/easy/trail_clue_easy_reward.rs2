@@ -2,7 +2,7 @@
 // Rolls math verification: https://www.youtube.com/watch?v=Er4RAFnmTvs
 def_int $rolls = calc(2 + random(3));
 def_int $roll = 0;
-def_int $rare = 0;
+def_int $rare = ~pity_trail_easy($rolls);
 
 while ($roll < $rolls) {
     // Rare drop chance was 1/12 in OSRS in 2019. @https://twitter.com/JagexTide/status/1131933683714330624

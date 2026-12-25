@@ -1,7 +1,7 @@
 [proc,trail_clue_medium_reward]
 def_int $rolls = calc(3 + random(3));
 def_int $roll = 0;
-def_int $rare = 0;
+def_int $rare = ~pity_trail_medium($rolls);
 
 while ($roll < $rolls) {
     // Rare drop chance was 1/21 in Dec 2006. https://www.reddit.com/r/2007scape/comments/3mxll7/clue_reward_mechanics_and_odds_of_rewards/, 

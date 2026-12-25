@@ -11,6 +11,9 @@ if (npc_findhero = ^false) {
     return;
 }
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
+~pity_drop(granite_shield, 1, 128);
+~pity_shared_tables(0, 5, 128);
+
 def_int $random = random(128);
 
 if ($random < 4) obj_add(npc_coord, steel_platebody, 1, ^lootdrop_duration);
@@ -18,7 +21,10 @@ else if ($random < 7) obj_add(npc_coord, black_warhammer, 1, ^lootdrop_duration)
 else if ($random < 10) obj_add(npc_coord, steel_warhammer, 1, ^lootdrop_duration);
 else if ($random < 12) obj_add(npc_coord, adamant_axe, 1, ^lootdrop_duration);
 else if ($random < 13) obj_add(npc_coord, adamant_sq_shield, 1, ^lootdrop_duration);
-else if ($random < 14) obj_add(npc_coord, granite_shield, 1, ^lootdrop_duration);
+else if ($random < 14) {
+    obj_add(npc_coord, granite_shield, 1, ^lootdrop_duration);
+    ~pity_reset(granite_shield);
+}
 else if ($random < 15) obj_add(npc_coord, mithril_platebody, 1, ^lootdrop_duration);
 else if ($random < 16) obj_add(npc_coord, rune_warhammer, 1, ^lootdrop_duration);
 else if ($random < 24) obj_add(npc_coord, earthrune, 80, ^lootdrop_duration);

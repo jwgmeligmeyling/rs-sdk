@@ -15,6 +15,8 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // Treasure trail
 ~trail_mediumcluedrop(129, npc_coord);
 
+~pity_shared_tables(0, 1, 129);
+
 def_int $random = randominc(128);
 if ($random < 30) {
     obj_add(npc_coord, bronze_spear, 1, ^lootdrop_duration);
