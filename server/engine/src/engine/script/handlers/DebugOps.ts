@@ -1,4 +1,5 @@
 import { CoordGrid } from '#/engine/CoordGrid.js';
+import { getDropRate } from '#/engine/DropRate.js';
 import { openExchange } from '#/engine/market/GrandExchange.js';
 import { ScriptOpcode } from '#/engine/script/ScriptOpcode.js';
 import { CommandHandlers } from '#/engine/script/ScriptRunner.js';
@@ -43,6 +44,10 @@ const DebugOps: CommandHandlers = {
 
     [ScriptOpcode.MAP_RANDOM_EVENTS]: state => {
         state.pushInt(Environment.NODE_RANDOM_EVENTS ? 1 : 0);
+    },
+
+    [ScriptOpcode.MAP_DROP_RATE]: state => {
+        state.pushInt(getDropRate());
     },
 
     [ScriptOpcode.TIMESPENT]: state => {

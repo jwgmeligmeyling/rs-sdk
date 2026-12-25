@@ -43,6 +43,24 @@ next sync.
       over the game WS; false ⇒ stalls at ~60% "Connecting to update server").
 - [ ] **`WorldConfig.ts`** — default `web.port = 8888` on all platforms; `xpRate = 25`, `slayerXpRate = 10`
       (Slayer only, applied in `Player.addXp`; env `NODE_SLAYER_XPRATE`).
+- [ ] **Drop rate multiplier** — `WorldConfig.ts` `node.dropRate` (default **1** = vanilla tables; env `NODE_DROPRATE`,
+      clamped to 1–10,000 in `src/engine/DropRate.ts`). Two halves:
+      *Stacks*: `ObjOps.ts` `OBJ_ADD` multiplies the count of stackable objs (coins, runes, ammo, notes) that an npc's
+      own `ai_queue` script adds, so drop tables are covered without edits. Player ammo, deaths and other ground
+      items use other ops or triggers and are not scaled. The one drop table that runs in a player's script instead,
+      `black_knight_titan.rs2`, adds its loot with `~loot_add`, which multiplies the count itself.
+      *Uniques*: content reads `map_drop_rate` (`engine.rs2`, opcode `MAP_DROP_RATE` 10017, `DebugOps.ts`) through
+      `~unique_random(total, from, to)` in `drop tables/scripts/drop_rate.rs2`, which replaces `random(total)` in the
+      tables that hold a unique. Those are picked by hand, rare equipment that only npcs drop: whip, granite maul/shield,
+      mystic dark/light, Slayer boots, dragon platelegs/chainbody/med helm, shield left half, dragon and rune spear,
+      black claws, Fremennik shield, and the lava battlestaff of infernal mages and aberrant spectres. Not scaled: other
+      npc-only items (Kalphite Queen's 2/128 lava battlestaff, black shields, other spears, robes) and clue scrolls.
+      Uniques of one monster must share one roll, or the first takes kills from the second as the rate goes up: a pre roll
+      plus a main table use `~unique_random_pre` (nechryael, gargoyle, cockatrice, aberrant spectre), and
+      `ultrarare_getitem`/`randomjewel` roll for the `megararetable` items themselves and pass it the result.
+      A vendor sync that re-takes one of those tables silently restores `random(...)`, and one that moves a row must move
+      the `from`/`to` with it; a new unique needs its roll changed too.
+      Verify: `bun test server/engine/test/drop-rate.test.ts` (requires built engine content).
 - [ ] **400-char chat** — `WorldConfig.ts` default `node.maxMessageLength = 400` (classic 80).
       Paired pieces, all required: `wordenc/WordPack.ts` caps follow
       `Environment.node.maxMessageLength` (not hardcoded 80) AND clamps packed output to
