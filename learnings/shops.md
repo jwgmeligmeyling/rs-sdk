@@ -2,6 +2,18 @@
 
 Successful patterns for shop interactions and selling items.
 
+## Stock Is Yours Alone
+
+Every account has its own copy of every shop. Other players can't buy the stock you're after, and
+what they sell never shows up or moves your prices. So:
+
+- If a shelf that normally has stock is empty, *you* emptied it. Wait for it to restock, or go to a
+  different shop.
+- Items listed with stock 0 in `wiki/shops/` (most raw fish at Gerrant's, everything at Grum's Gold
+  Exchange) never restock. They only ever hold what you sold there yourself, so don't wait for them.
+- Logging out doesn't refill a shop, but it keeps restocking while you're away.
+- You can't pass items to another player by selling them to a shop. Trade instead.
+
 ## CRITICAL: General Store Pricing (Major Discovery!)
 
 **General stores pay 0 GP when overstocked!**
@@ -16,7 +28,7 @@ This was discovered the hard way after selling 40+ cow hides for 0 GP total. Gen
 
 ### Implication for Money-Making
 
-Cow hides are worth ~100 GP each normally, but the Lumbridge general store pays **0 GP** because it's completely overstocked (likely from other bots selling there).
+Cow hides are worth ~100 GP each normally, but the Lumbridge general store pays **0 GP** once it's overstocked with the ones you already sold it. The surplus drains by 1 per 100 ticks.
 
 **Solutions:**
 1. Find specialized shops (tanner, leather worker)

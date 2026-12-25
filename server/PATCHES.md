@@ -164,6 +164,15 @@ next sync.
       in `LoginServer.ts`; filtered via `?ironman=1` toggle in `web/pages/hiscores.ts` +
       `RankedHiscoresWorker.ts`, plus programmatic JSON APIs `/api/ironman` and `/api/hiscores`.
       Verify: `bun test test/ironman.test.ts`
+- [ ] **Per-player shop stock** — every account has its own stock in every shop, so players don't
+      compete for supply. `InvType.personalStock` (`scope=shared` + `restock=yes`, i.e. every shop but not
+      the Party Room chest) routes `Player.getInventory` to `engine/ShopStocks.ts`, keyed by username.
+      Content configs are untouched, so upstream shops keep working as-is. Stock lives in the world, not in
+      `player.invs`, so relogging can't refill a shop; it isn't saved, so a restart still resets it.
+      Restocking is caught up on read, which replaces upstream's per-tick loop in `World.processCleanup` —
+      if a sync brings that loop back or changes its rules, port the change into `ShopStocks.restock`.
+      `World.getInventory` returns null for shops, and `invListenOnCom` must not use source -1 for them.
+      Verify: `bun test test/shop-stocks.test.ts` (requires built engine content).
 - [ ] **Equipment hiscores sprites** — `LoginServer.ts` `outfitAppearance()` stores the worn
       outfit's resolved appearance slots (wearpos2/3 masking needs obj config) in
       `hiscore_outfit.appearance` (migration `20260926010000_hiscore_outfit_appearance`) on every

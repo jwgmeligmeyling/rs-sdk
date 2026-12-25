@@ -1664,7 +1664,9 @@ export default class Player extends PathingEntity {
             return null;
         }
 
-        if (invType.scope === InvType.SCOPE_SHARED) {
+        if (invType.personalStock) {
+            container = World.shopStocks.get(this.username, inv, World.currentTick);
+        } else if (invType.scope === InvType.SCOPE_SHARED) {
             container = World.getInventory(inv);
         } else {
             container = this.invs.get(inv);
@@ -1694,7 +1696,7 @@ export default class Player extends PathingEntity {
         }
 
         const invType = InvType.get(inv);
-        if (invType.scope === InvType.SCOPE_SHARED) {
+        if (invType.scope === InvType.SCOPE_SHARED && !invType.personalStock) {
             source = -1;
         }
 

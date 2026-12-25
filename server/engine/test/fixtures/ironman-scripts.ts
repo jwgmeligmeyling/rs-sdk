@@ -69,7 +69,7 @@ test('compiled shop.rs2 counts only unstocked items and heavily overstocked barg
     const p1 = spawnPlayer('shop_gen');
     const genShopId = setupShop(p1, 'generalshop1', 400, 1300, 30);
     const logs = ObjType.getId('logs');
-    World.getInventory(genShopId)!.add(logs, 1);
+    p1.getInventory(genShopId)!.add(logs, 1);
     p1.invAdd(inv, coins, 1000);
     p1.executeScript(ScriptRunner.init(buyScript, p1, null, [logs, 1]), true);
     expect(p1.ironman).toBe(false);
@@ -79,7 +79,7 @@ test('compiled shop.rs2 counts only unstocked items and heavily overstocked barg
     const p2 = spawnPlayer('shop_zero');
     const fishShopId = setupShop(p2, 'fishingguild', 700, 1000, 30);
     const rawLobster = ObjType.getId('raw_lobster');
-    World.getInventory(fishShopId)!.add(rawLobster, 1);
+    p2.getInventory(fishShopId)!.add(rawLobster, 1);
     p2.invAdd(inv, coins, 5000);
     p2.executeScript(ScriptRunner.init(buyScript, p2, null, [rawLobster, 1]), true);
     expect(p2.ironman).toBe(false);
@@ -94,12 +94,11 @@ test('compiled shop.rs2 counts only unstocked items and heavily overstocked barg
     expect(p3.ironman).toBe(true);
     expect(p3.ironmanShopAdvantageGp).toBe(0);
 
-    // 4. Someone dumps 50 adamant swords and the Iron Man buys them at a discount: disqualified
+    // 4. The shop is overstocked with 50 adamant swords and the Iron Man buys them at a discount: disqualified
     const p4 = spawnPlayer('shop_manip');
     const swordShopId = setupShop(p4, 'swordshop', 600, 1000, 20);
     const adamSword = ObjType.getId('adamant_sword');
-    const swords = World.getInventory(swordShopId)!;
-    swords.add(adamSword, 50);
+    p4.getInventory(swordShopId)!.add(adamSword, 50);
     p4.invAdd(inv, coins, 1_000_000);
     p4.executeScript(ScriptRunner.init(buyScript, p4, null, [adamSword, 10]), true);
     expect(p4.ironman).toBe(false);
@@ -109,7 +108,7 @@ test('compiled shop.rs2 counts only unstocked items and heavily overstocked barg
     const p5 = spawnPlayer('shop_little');
     const runeShop = setupShop(p5, 'runiteshop', 700, 1000, 20);
     const legs = ObjType.getId('rune_platelegs');
-    World.getInventory(runeShop)!.add(legs, 2);
+    p5.getInventory(runeShop)!.add(legs, 2);
     p5.invAdd(inv, coins, 1_000_000);
     p5.executeScript(ScriptRunner.init(buyScript, p5, null, [legs, 1]), true);
     expect(p5.invTotal(inv, legs)).toBe(1);
@@ -118,6 +117,7 @@ test('compiled shop.rs2 counts only unstocked items and heavily overstocked barg
     // 6. Selling is never counted, even into an emptied shelf, and nor is buying it back
     const p6 = spawnPlayer('shop_sell');
     setupShop(p6, 'swordshop', 600, 1000, 20);
+    const swords = p6.getInventory(swordShopId)!;
     swords.remove(adamSword, swords.getItemCount(adamSword));
     p6.invAdd(inv, coins, 100_000);
     p6.invAdd(inv, adamSword, 1);

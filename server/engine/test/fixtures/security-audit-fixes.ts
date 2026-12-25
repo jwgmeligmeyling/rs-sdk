@@ -202,7 +202,7 @@ function spawn(name: string, x = 3200, z = 3200, ip = '10.0.0.1'): NetworkPlayer
     const shopHaggle = VarPlayerType.getId('shop_haggle');
     const shopId = InvType.getId('magicguildshop2');
     const mysticTop = ObjType.getId('mystic_robe_top');
-    const shopInv = World.getInventory(shopId)!;
+    const shopInv = p.getInventory(shopId)!;
     shopInv.remove(mysticTop, shopInv.getItemCount(mysticTop));
     p.vars[shopVarp] = shopId;
     p.vars[shopBuy] = 600;
