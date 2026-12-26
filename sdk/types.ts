@@ -419,7 +419,7 @@ export interface TradeResult {
     /** Items added to your inventory (by the completed trade). */
     received: TradeItem[];
     reason?: 'player_not_found' | 'no_response' | 'declined' | 'busy' | 'offer_failed'
-        | 'want_not_met' | 'no_space' | 'not_open' | 'timeout' | 'error';
+        | 'want_not_met' | 'no_space' | 'not_open' | 'timeout' | 'error' | 'interrupted';
     /** Items from the partner's final offer that did not reach the inventory (dropped on the ground on overflow). */
     possiblyDropped?: TradeItem[];
 }
@@ -456,7 +456,7 @@ export interface ServeTradesResult {
     message: string;
     /** Every served session in order, completed and failed alike (check `.success`). */
     trades: TradeResult[];
-    reason?: 'until' | 'max_trades' | 'timeout' | 'error';
+    reason?: 'until' | 'max_trades' | 'timeout' | 'error' | 'interrupted';
 }
 
 export interface CombatStyleOption {
@@ -540,7 +540,7 @@ export interface PrayerState {
 export interface PrayerResult {
     success: boolean;
     message: string;
-    reason?: 'invalid_prayer' | 'no_prayer_points' | 'level_too_low' | 'already_active' | 'already_inactive' | 'timeout';
+    reason?: 'invalid_prayer' | 'no_prayer_points' | 'level_too_low' | 'already_active' | 'already_inactive' | 'timeout' | 'interrupted';
 }
 
 /**
@@ -769,11 +769,13 @@ export interface BotStatus {
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 // ============ Result Types ============
+// `reason: 'interrupted'`: an interrupt handler cut the action short, see sdk/nervous-system.ts.
 
 export interface ChopTreeResult {
     success: boolean;
     logs?: InventoryItem;
     message: string;
+    reason?: 'interrupted';
 }
 
 /** One ore observed entering the inventory, with Mining XP as corroboration. */
@@ -783,20 +785,21 @@ export interface MineRockResult {
     ore?: InventoryItem;
     oresMined: number;
     xpGained: number;
-    reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'inventory_full' | 'rejected' | 'timeout';
+    reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'inventory_full' | 'rejected' | 'timeout' | 'interrupted';
 }
 
 export interface BurnLogsResult {
     success: boolean;
     xpGained: number;
     message: string;
+    reason?: 'interrupted';
 }
 
 export interface PickupResult {
     success: boolean;
     item?: InventoryItem;
     message: string;
-    reason?: 'item_not_found' | 'cant_reach' | 'inventory_full' | 'taken_by_other' | 'timeout';
+    reason?: 'item_not_found' | 'cant_reach' | 'inventory_full' | 'taken_by_other' | 'timeout' | 'interrupted';
 }
 
 export interface DropItemResult {
@@ -805,13 +808,14 @@ export interface DropItemResult {
     message: string;
     /** Inventory slots emptied (a dropped stack counts as one). */
     slotsDropped: number;
-    reason?: 'item_not_found' | 'invalid_amount' | 'timeout';
+    reason?: 'item_not_found' | 'invalid_amount' | 'timeout' | 'interrupted';
 }
 
 export interface TalkResult {
     success: boolean;
     dialog?: DialogState;
     message: string;
+    reason?: 'interrupted';
 }
 
 export interface ShopResult {
@@ -823,7 +827,7 @@ export interface ShopResult {
     amountBought?: number;
     /** Some but not all of the requested amount was bought. */
     partial?: boolean;
-    reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'out_of_stock' | 'no_inventory_space';
+    reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'out_of_stock' | 'no_inventory_space' | 'interrupted';
 }
 
 export interface ShopSellResult {
@@ -835,7 +839,7 @@ export interface ShopSellResult {
     /** Some but not all of the requested amount was sold. */
     partial?: boolean;
     rejected?: boolean;
-    reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'rejected' | 'partial_fill' | 'timeout';
+    reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'rejected' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 
 /** Any positive integer up to MAX_SHOP_ACTION_QUANTITY, or 'all'. */
@@ -844,25 +848,28 @@ export type SellAmount = number | 'all';
 export interface EquipResult {
     success: boolean;
     message: string;
+    reason?: 'interrupted';
 }
 
 export interface UnequipResult {
     success: boolean;
     message: string;
     item?: InventoryItem;
+    reason?: 'interrupted';
 }
 
 export interface EatResult {
     success: boolean;
     hpGained: number;
     message: string;
+    reason?: 'interrupted';
 }
 
 export interface AttackResult {
     success: boolean;
     message: string;
     /** `npc_not_found` also covers players: no target matched. */
-    reason?: 'npc_not_found' | 'no_attack_option' | 'out_of_reach' | 'already_in_combat' | 'not_attackable' | 'died' | 'timeout';
+    reason?: 'npc_not_found' | 'no_attack_option' | 'out_of_reach' | 'already_in_combat' | 'not_attackable' | 'died' | 'timeout' | 'interrupted';
     /** What the resolved target was, when one was found. */
     targetType?: 'npc' | 'player';
 }
@@ -873,7 +880,7 @@ export interface CastSpellResult {
     hit?: boolean;
     xpGained?: number;
     /** `npc_not_found` also covers players: no target matched. */
-    reason?: 'npc_not_found' | 'out_of_reach' | 'no_runes' | 'not_attackable' | 'timeout' | 'unknown_spell';
+    reason?: 'npc_not_found' | 'out_of_reach' | 'no_runes' | 'not_attackable' | 'timeout' | 'unknown_spell' | 'interrupted';
     /** What the resolved target was, when one was found. */
     targetType?: 'npc' | 'player';
 }
@@ -881,7 +888,7 @@ export interface CastSpellResult {
 export interface OpenDoorResult {
     success: boolean;
     message: string;
-    reason?: 'door_not_found' | 'no_open_option' | 'already_open' | 'walk_failed' | 'open_failed' | 'timeout';
+    reason?: 'door_not_found' | 'no_open_option' | 'already_open' | 'walk_failed' | 'open_failed' | 'timeout' | 'interrupted';
     door?: NearbyLoc;
 }
 
@@ -890,6 +897,7 @@ export interface FletchResult {
     message: string;
     xpGained?: number;
     product?: InventoryItem;
+    reason?: 'interrupted';
 }
 
 export interface CraftLeatherResult {
@@ -897,7 +905,7 @@ export interface CraftLeatherResult {
     message: string;
     xpGained?: number;
     itemsCrafted?: number;
-    reason?: 'no_needle' | 'no_leather' | 'no_thread' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained';
+    reason?: 'no_needle' | 'no_leather' | 'no_thread' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained' | 'interrupted';
 }
 
 export interface SmithResult {
@@ -906,13 +914,13 @@ export interface SmithResult {
     xpGained?: number;
     itemsSmithed?: number;
     product?: InventoryItem;
-    reason?: 'no_hammer' | 'no_bars' | 'no_anvil' | 'cant_reach' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained';
+    reason?: 'no_hammer' | 'no_bars' | 'no_anvil' | 'cant_reach' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained' | 'interrupted';
 }
 
 export interface OpenBankResult {
     success: boolean;
     message: string;
-    reason?: 'no_bank_found' | 'no_bank_option' | 'timeout' | 'dialog_stuck' | 'cant_reach';
+    reason?: 'no_bank_found' | 'no_bank_option' | 'timeout' | 'dialog_stuck' | 'cant_reach' | 'interrupted';
 }
 
 export interface BankDepositResult {
@@ -923,7 +931,7 @@ export interface BankDepositResult {
     amountDeposited?: number;
     /** Some but not all of the requested amount was deposited. */
     partial?: boolean;
-    reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout';
+    reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 
 export interface BankWithdrawResult {
@@ -935,33 +943,33 @@ export interface BankWithdrawResult {
     amountWithdrawn?: number;
     /** Some but not all of the requested amount was withdrawn. */
     partial?: boolean;
-    reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout';
+    reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 
 export interface UseItemOnLocResult {
     success: boolean;
     message: string;
-    reason?: 'item_not_found' | 'loc_not_found' | 'cant_reach' | 'timeout';
+    reason?: 'item_not_found' | 'loc_not_found' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 
 export interface UseItemOnNpcResult {
     success: boolean;
     message: string;
-    reason?: 'item_not_found' | 'npc_not_found' | 'cant_reach' | 'timeout';
+    reason?: 'item_not_found' | 'npc_not_found' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 
 export interface InteractLocResult {
     /** Activity observed; for mining this can be an animation before ore arrives. Use mineRock for ore completion. */
     success: boolean;
     message: string;
-    reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout';
+    reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 
 export interface InteractNpcResult {
     success: boolean;
     message: string;
     /** 'rejected' = the packet reached the server and the server discarded it. */
-    reason?: 'npc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'rejected';
+    reason?: 'npc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'rejected' | 'interrupted';
 }
 
 export interface PickpocketResult {
@@ -974,7 +982,7 @@ export interface PickpocketResult {
      * 'not_started' = no attempt message and no rejection either; unaccounted for.
      * 'timeout' = the attempt did start, then never resolved.
      */
-    reason?: 'npc_not_found' | 'no_pickpocket_option' | 'cant_reach' | 'stunned' | 'timeout' | 'dispatch_failed' | 'rejected' | 'not_started';
+    reason?: 'npc_not_found' | 'no_pickpocket_option' | 'cant_reach' | 'stunned' | 'timeout' | 'dispatch_failed' | 'rejected' | 'not_started' | 'interrupted';
 }
 
 export interface CraftJewelryResult {
@@ -982,7 +990,7 @@ export interface CraftJewelryResult {
     message: string;
     xpGained?: number;
     product?: InventoryItem;
-    reason?: 'no_bar' | 'no_mould' | 'no_furnace' | 'no_gem' | 'interface_not_opened' | 'level_too_low' | 'timeout';
+    reason?: 'no_bar' | 'no_mould' | 'no_furnace' | 'no_gem' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'interrupted';
 }
 
 export interface EnchantResult {
@@ -990,7 +998,7 @@ export interface EnchantResult {
     message: string;
     xpGained?: number;
     product?: InventoryItem;
-    reason?: 'item_not_found' | 'no_runes' | 'level_too_low' | 'timeout';
+    reason?: 'item_not_found' | 'no_runes' | 'level_too_low' | 'timeout' | 'interrupted';
 }
 
 export interface StringAmuletResult {
@@ -998,5 +1006,5 @@ export interface StringAmuletResult {
     message: string;
     xpGained?: number;
     product?: InventoryItem;
-    reason?: 'no_amulet' | 'no_string' | 'level_too_low' | 'timeout';
+    reason?: 'no_amulet' | 'no_string' | 'level_too_low' | 'timeout' | 'interrupted';
 }

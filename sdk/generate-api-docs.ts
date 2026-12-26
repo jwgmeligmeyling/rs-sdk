@@ -28,9 +28,19 @@ interface TypeDoc {
     properties: PropertyDoc[];
 }
 
+interface EventDoc {
+    name: string;
+    fields: string[];
+    filters: string[];
+    description: string;
+}
+
 interface ApiModel {
     botActionsMethods: MethodDoc[];
     sdkMethods: MethodDoc[];
+    nervesMethods: MethodDoc[];
+    events: EventDoc[];
+    nervesTypes: TypeDoc[];
     resultTypes: TypeDoc[];
 }
 
@@ -90,10 +100,13 @@ function extractPublicClassMethods(
         throw new Error(`Class ${className} was not found in ${path}`);
     }
 
-    return classNode.members
-        .filter((member): member is ts.MethodDeclaration =>
-            ts.isMethodDeclaration(member) && isPublic(member)
-        )
+    const methods = classNode.members.filter((member): member is ts.MethodDeclaration =>
+        ts.isMethodDeclaration(member) && isPublic(member) && !ts.getJSDocTags(member).some(tag => tag.tagName.text === 'internal')
+    );
+    const overloaded = new Set(methods.filter(method => !method.body).map(method => methodName(method, file)));
+
+    return methods
+        .filter(method => !method.body || !overloaded.has(methodName(method, file)))
         .map(method => ({
             name: methodName(method, file),
             signature: methodSignature(method, file),
@@ -101,14 +114,39 @@ function extractPublicClassMethods(
         }));
 }
 
-function extractResultTypes(path: string, source: string): TypeDoc[] {
+/** The names of an object type's members, following a reference to a type of the same file. */
+function memberNames(type: ts.Node | undefined, file: ts.SourceFile): string[] {
+    if (type && ts.isTypeReferenceNode(type)) {
+        const name = type.typeName.getText(file);
+        return memberNames(file.statements.find((statement): statement is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(statement) && statement.name.text === name)?.type, file);
+    }
+    return type && ts.isTypeLiteralNode(type) ? type.members.map(member => member.name!.getText(file)) : [];
+}
+
+function extractEvents(path: string, source: string): EventDoc[] {
+    const file = sourceFile(path, source);
+    const properties = (name: string) => file.statements
+        .filter((statement): statement is ts.InterfaceDeclaration => ts.isInterfaceDeclaration(statement) && statement.name.text === name)
+        .flatMap(statement => [...statement.members])
+        .filter(ts.isPropertySignature);
+    const filters = new Map(properties('Filters').map(property => [property.name.getText(file), memberNames(property.type, file)]));
+
+    return properties('NervousEvents').map(property => {
+        const name = property.name.getText(file);
+        return { name, fields: memberNames(property.type, file), filters: filters.get(name) ?? [], description: descriptionFor(property) };
+    });
+}
+
+const isResultType = (name: string) => name.endsWith('Result') || name.endsWith('State') || name.startsWith('GE') || name.startsWith('Market');
+
+function extractTypes(path: string, source: string, wanted: (name: string) => boolean = isResultType): TypeDoc[] {
     const file = sourceFile(path, source);
 
     return file.statements
         .filter((statement): statement is ts.InterfaceDeclaration =>
             ts.isInterfaceDeclaration(statement) &&
             hasModifier(statement, ts.SyntaxKind.ExportKeyword) &&
-            (statement.name.text.endsWith('Result') || statement.name.text.endsWith('State') || statement.name.text.startsWith('GE') || statement.name.text.startsWith('Market'))
+            wanted(statement.name.text)
         )
         .map(statement => ({
             name: statement.name.text,
@@ -168,6 +206,15 @@ function methodCategory(name: string, surface: 'actions' | 'sdk'): string {
     return 'Other';
 }
 
+function renderMethodRows(lines: string[], methods: MethodDoc[]): void {
+    lines.push('| Signature | Description |', '|---|---|');
+    for (const method of methods) {
+        const description = method.description || '_No description provided._';
+        lines.push(`| \`${markdownCell(method.signature)}\` | ${markdownCell(description)} |`);
+    }
+    lines.push('');
+}
+
 function renderMethodGroups(
     lines: string[],
     methods: MethodDoc[],
@@ -182,12 +229,23 @@ function renderMethodGroups(
     }
 
     for (const [category, group] of groups) {
-        lines.push(`### ${category}`, '', '| Signature | Description |', '|---|---|');
-        for (const method of group) {
-            const description = method.description || '_No description provided._';
-            lines.push(`| \`${markdownCell(method.signature)}\` | ${markdownCell(description)} |`);
+        lines.push(`### ${category}`, '');
+        renderMethodRows(lines, group);
+    }
+}
+
+function renderTypes(lines: string[], types: TypeDoc[]): void {
+    for (const type of types) {
+        lines.push(`### ${type.name}`, '');
+        if (type.description) lines.push(type.description, '');
+        lines.push('```typescript', `interface ${type.name} {`);
+        for (const property of type.properties) {
+            if (property.description) {
+                lines.push(`  /** ${property.description.replace(/\*\//g, '*\\/')} */`);
+            }
+            lines.push(`  ${property.signature};`);
         }
-        lines.push('');
+        lines.push('}', '```', '');
     }
 }
 
@@ -214,19 +272,19 @@ function renderApiMarkdown(model: ApiModel): string {
     lines.push('---', '', '## BotSDK (low-level)', '');
     renderMethodGroups(lines, model.sdkMethods, 'sdk');
 
-    lines.push('---', '', '## Result and state types', '');
-    for (const type of model.resultTypes) {
-        lines.push(`### ${type.name}`, '');
-        if (type.description) lines.push(type.description, '');
-        lines.push('```typescript', `interface ${type.name} {`);
-        for (const property of type.properties) {
-            if (property.description) {
-                lines.push(`  /** ${property.description.replace(/\*\//g, '*\\/')} */`);
-            }
-            lines.push(`  ${property.signature};`);
-        }
-        lines.push('}', '```', '');
+    lines.push('---', '', '## NervousSystem (events and handlers)', '', 'Available as `nerves` in scripts and in `execute_code`. How it works: "Staying observant" in [README.md](README.md).', '');
+    renderMethodRows(lines, model.nervesMethods);
+    lines.push('### Events', '', 'Every event also has `type`, `tick` and `summary`, the event in words. Every filter can have `where: (event) => boolean` as well.', '');
+    lines.push('| Event | Carries | Filters | When |', '|---|---|---|---|');
+    const names = (list: string[]) => list.map(name => `\`${name}\``).join(', ');
+    for (const event of model.events) {
+        lines.push(`| \`${event.name}\` | ${names(event.fields)} | ${names(event.filters)} | ${markdownCell(event.description)} |`);
     }
+    lines.push('');
+    renderTypes(lines, model.nervesTypes);
+
+    lines.push('---', '', '## Result and state types', '');
+    renderTypes(lines, model.resultTypes);
 
     return `${lines.join('\n').trimEnd()}\n`;
 }
@@ -237,18 +295,25 @@ export async function buildApiModel(sdkDir = import.meta.dir): Promise<ApiModel>
     const typesPath = join(sdkDir, 'types.ts');
     const gePath = join(sdkDir, 'ge-types.d.ts');
     const marketPath = join(sdkDir, 'market.ts');
-    const [actionsSource, indexSource, typesSource, geSource, marketSource] = await Promise.all([
+    const nervesPath = join(sdkDir, 'nervous-system.ts');
+    const sensesPath = join(sdkDir, 'senses.ts');
+    const [actionsSource, indexSource, typesSource, geSource, marketSource, nervesSource, sensesSource] = await Promise.all([
         readFile(actionsPath, 'utf8'),
         readFile(indexPath, 'utf8'),
         readFile(typesPath, 'utf8'),
         readFile(gePath, 'utf8'),
         readFile(marketPath, 'utf8'),
+        readFile(nervesPath, 'utf8'),
+        readFile(sensesPath, 'utf8'),
     ]);
 
     return {
         botActionsMethods: extractPublicClassMethods(actionsPath, actionsSource, 'BotActions'),
         sdkMethods: extractPublicClassMethods(indexPath, indexSource, 'BotSDK'),
-        resultTypes: [...extractResultTypes(typesPath, typesSource), ...extractResultTypes(gePath, geSource), ...extractResultTypes(marketPath, marketSource)],
+        nervesMethods: extractPublicClassMethods(nervesPath, nervesSource, 'NervousSystem'),
+        events: extractEvents(sensesPath, sensesSource),
+        nervesTypes: extractTypes(nervesPath, nervesSource, name => ['HandlerOptions', 'HandlerContext', 'Pass'].includes(name)),
+        resultTypes: [...extractTypes(typesPath, typesSource), ...extractTypes(gePath, geSource), ...extractTypes(marketPath, marketSource)],
     };
 }
 
@@ -276,6 +341,7 @@ async function main(): Promise<void> {
 
     console.log(`  - ${model.botActionsMethods.length} BotActions methods`);
     console.log(`  - ${model.sdkMethods.length} BotSDK methods`);
+    console.log(`  - ${model.nervesMethods.length} NervousSystem methods and ${model.events.length} events`);
     console.log(`  - ${model.resultTypes.length} result/state types`);
 }
 

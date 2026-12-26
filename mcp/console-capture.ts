@@ -25,6 +25,10 @@ export function formatLogArgument(value: unknown): string {
   return redactCredentials(text);
 }
 
+export function formatLogLine(level: 'log' | 'warn' | 'error', args: unknown[]): string {
+  return (level === 'log' ? '' : `[${level}] `) + args.map(formatLogArgument).join(' ');
+}
+
 const LEVELS = { log: 'log', info: 'log', debug: 'log', dir: 'log', warn: 'warn', error: 'error' } as const;
 let restore: (() => void) | undefined;
 

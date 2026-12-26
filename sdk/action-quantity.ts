@@ -9,7 +9,8 @@ import type { DialogOption, InterfaceOption, InventoryItem } from './types';
 
 export type InterfaceOptionSelector = InterfaceOption | string | RegExp;
 
-function testPattern(pattern: string | RegExp, value: string): boolean {
+/** Strings are a case-insensitive substring match, RegExps are tested as-is. */
+export function testPattern(pattern: string | RegExp, value: string): boolean {
     if (typeof pattern === 'string') {
         return value.toLowerCase().includes(pattern.toLowerCase());
     }

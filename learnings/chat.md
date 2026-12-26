@@ -35,6 +35,22 @@ const go = await sdk.waitForChat({ matching: /ready|go/i, timeout: 30_000 });
 It only matches messages arriving *after* the call, excludes your own messages
 by default, and doesn't disturb the `getNewChat()` cursor.
 
+## Answering while you work
+
+Waiting for a message holds up everything else. To keep chopping and still
+answer people, register a handler. It runs next to the script, and only chat
+that is addressed to you (your name, or a private message) reaches it:
+
+```typescript
+nerves.on('chat', { mentionsMe: true }, async (chat) => {
+    const answer = await decideWhatToSay(chat.from, chat.text);
+    await (chat.private ? sdk.dm(chat.from, answer) : sdk.say(answer));
+});
+await nerves.loop(() => bot.chopTree());
+```
+
+More in "Staying observant" in `sdk/README.md`.
+
 ## Sending
 
 - `sdk.sendSay(text)` — one message. The server caps length (default 80 chars,

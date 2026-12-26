@@ -20,7 +20,7 @@ import { botManager } from './api/index.js';
 import { initPathfinding } from '../sdk/pathfinding.js';
 import { marketTool, readMarket } from './market-tools.js';
 import { installExecutionConsoleCapture } from './console-capture.js';
-import { executeCode, executionError, botExecutions, EXECUTE_CODE_OUTPUT_SCHEMA, type WorldOption } from './execute-code.js';
+import { executeCode, executionError, botExecutions, EXECUTE_CODE_OUTPUT_SCHEMA, WAKE_EVENTS, type WorldOption } from './execute-code.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -38,7 +38,9 @@ const server = new Server(
     },
     instructions: [
       'Plays an MMO through bots. execute_code runs TypeScript against one bot with `bot` (high-level actions) and `sdk` (state + low-level packets) in scope; the full API is the SDK API Reference resource (sdk/API.md).',
-      'Results carry structuredContent { ok, result, logs, error: { kind, message } | null, world }. error.kind is one of exception, timeout, superseded, cancelled, not_connected, invalid_input, unserializable_result.',
+      'Results carry structuredContent { ok, result, logs, error: { kind, message } | null, events, world }. error.kind is one of exception, timeout, superseded, cancelled, interrupted, not_connected, invalid_input, unserializable_result.',
+      'The bot stays observant while you think and while your code runs. `events` lists what happened since your last call: chat (mentionsMe: it was addressed to you), attacks, damage, deaths, level-ups. Read it before you go on, and answer people who talk to you.',
+      'Pass wake_on (e.g. ["mention", "attacked", "death"]) to be called back early, with error.kind "interrupted", instead of finding out when a long call is over. For reactions that cannot wait for you, register handlers with nerves.on(event, filter?, handler, { mode: "reflex" | "interrupt" }) and put the work in nerves.loop(); with { persist: true, name } a handler stays after the call.',
       'Pass values through `args` instead of splicing them into `code`. Reusable routines belong in a module file run via `script`.',
       'One execution per bot: a new call for the same bot cancels the running one (error.kind "superseded"), so never run two calls for one bot in parallel. Different bots run concurrently.',
       'Keep tight game loops inside one execute_code call: state reads there are synchronous and timers work. Set world: "none" when calling it in a loop.',
@@ -98,7 +100,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       marketTool,
       {
         name: 'execute_code',
-        description: 'Execute TypeScript on a bot: inline `code`, or a module file via `script`. Auto-connects using credentials from bots/{name}/bot.env. Code runs in an async function with bot (BotActions), sdk (BotSDK), Spells (spell component ids) and args (your `args` JSON) in scope; `return` a JSON value. A new call for the same bot cancels the one still running. Timeout or explicit MCP cancellation stops SDK dispatches and observations, including inside high-level actions. Returns structuredContent { ok, result, logs, error, elapsedMs, world }.',
+        description: 'Execute TypeScript on a bot: inline `code`, or a module file via `script`. Auto-connects using credentials from bots/{name}/bot.env. Code runs in an async function with bot (BotActions), sdk (BotSDK), nerves (event handlers), Spells (spell component ids) and args (your `args` JSON) in scope; `return` a JSON value. A new call for the same bot cancels the one still running. Timeout or explicit MCP cancellation stops SDK dispatches and observations, including inside high-level actions. Returns structuredContent { ok, result, logs, error, events, elapsedMs, world }; `events` is what happened to the bot since the last call returned, chat included.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -108,11 +110,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             code: {
               type: 'string',
-              description: 'TypeScript function body (type annotations are stripped before running). Globals: bot, sdk, Spells (e.g. Spells.HIGH_ALCHEMY), args. Example: "const r = await bot.chopTree(); return r;". A world-state summary is included with every result, so there is no need to return sdk.getState() just to look around. Provide exactly one of code or script.'
+              description: 'TypeScript function body (type annotations are stripped before running). Globals: bot, sdk, nerves, Spells (e.g. Spells.HIGH_ALCHEMY), args. Example: "const r = await bot.chopTree(); return r;". A world-state summary is included with every result, so there is no need to return sdk.getState() just to look around. Provide exactly one of code or script.'
             },
             script: {
               type: 'string',
-              description: 'Path (absolute, or relative to the repo root) of a module whose default export is `async ({ bot, sdk, args }) => result`, e.g. "bots/mybot/chop.ts". Reloaded whenever the file changes. Provide exactly one of code or script.'
+              description: 'Path (absolute, or relative to the repo root) of a module whose default export is `async ({ bot, sdk, nerves, args }) => result`, e.g. "bots/mybot/chop.ts". Reloaded whenever the file changes. Provide exactly one of code or script.'
             },
             args: {
               description: 'Any JSON value, exposed to the code as `args` (ctx.args for a script). Use it instead of interpolating values into `code`.'
@@ -121,6 +123,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               type: 'string',
               enum: ['none', 'brief', 'full'],
               description: 'World state to include with the result: brief (default; nearby lists capped at 10), full (capped at 50), or none.'
+            },
+            wake_on: {
+              type: 'array',
+              items: { type: 'string', enum: WAKE_EVENTS },
+              description: 'End the call early (error.kind "interrupted") when one of these events happens, or at once if one that `events` lists happened since the last call. Others, such as lowHealth and playerAppeared, only count while the call runs. "mention" is chat that is addressed to the bot.'
             },
             timeout: {
               type: 'number',
@@ -197,9 +204,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
         if (script !== undefined && (typeof script !== 'string' || !script)) return executionError('invalid_input', 'script must be a non-empty path');
         if (!['none', 'brief', 'full'].includes(world as string)) return executionError('invalid_input', 'world must be none, brief or full');
 
+        const wakeOn = args?.wake_on ?? [];
+        if (!Array.isArray(wakeOn) || !wakeOn.every(type => typeof type === 'string')) return executionError('invalid_input', 'wake_on must be an array of event names');
+
         const timeoutMinutes = Math.min(Math.max((args?.timeout as number) || 2, 0.1), 60);
         return executeCode(botManager, botName, code ?? { script: script as string }, timeoutMinutes * 60_000, extra.signal, botExecutions,
-          { args: args?.args, world: world as WorldOption });
+          { args: args?.args, world: world as WorldOption, wakeOn });
       }
 
       default:

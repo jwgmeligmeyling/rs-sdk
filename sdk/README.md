@@ -231,6 +231,86 @@ sdk.onStateUpdate((state) => {
 await sdk.waitForCondition((s) => s.inventory.length > 5);
 ```
 
+## Staying observant
+
+A script that awaits `bot.chopTree()` notices nothing else until the tree is
+down. `nerves` watches every state update meanwhile and runs your handlers when
+something happens: chat, an attack, an item that appears, a death. The script
+keeps doing what it was doing.
+
+```typescript
+await runScript(async ({ bot, sdk, nerves }) => {
+  // Reflexes: next to the script, or between two of its actions.
+  nerves.on("chat", { mentionsMe: true }, async (chat, { signal }) => {
+    const answer = await askYourModel(chat, signal); // the chopping goes on
+    await sdk.say(answer);
+  });
+  nerves.on("lowHealth", { below: 0.4 }, () => bot.eatFood());
+  nerves.on("itemAppeared", { matching: /rune/i, within: 5 }, ({ item }) => bot.pickupItem(item));
+
+  // Interrupt: cuts the current action off and has the bot to itself.
+  nerves.on("death", async () => {
+    await sdk.waitForCondition((s) => !s.player?.isDead, 30_000);
+    await bot.walkTo(3200, 3230);
+  }, { mode: "interrupt" });
+
+  await nerves.loop(() => bot.chopTree(), { until: () => sdk.getInventory().length === 28 });
+});
+```
+
+The events, their filters and all options are listed in
+[API.md](API.md#nervoussystem-events-and-handlers). What was already there when
+you register a handler is not an event, and neither is what you see first after
+a reconnect. `bots/_example/observant-woodcutter.ts` is a complete script.
+
+|                                      | `reflex` (default)                             | `interrupt`                                  |
+| ------------------------------------ | ---------------------------------------------- | -------------------------------------------- |
+| The script's current action          | finishes first                                 | is cut off                                   |
+| Reading, waiting, thinking, chatting | at once, the script goes on                    | at once, the script waits                    |
+| Acting (`bot.*`, `sdk.send*`)        | after that action; then the script waits       | at once, the script waits                    |
+| Use it for                           | eating, answering, picking something up        | death, fleeing, anything that cannot wait    |
+| Default priority                     | 1                                              | 10                                           |
+
+A long walk is one action, so a reflex that has to act waits until you arrive.
+Use an interrupt if it cannot. After such a wait things may have changed:
+`await nerves.takeTurn()` waits for the turn without acting, so that you can
+look at the state again first.
+
+**After an interrupt** the script goes on like this:
+
+- The body of `nerves.loop(body)` or `nerves.step(body)` starts over from its
+  beginning, once the handler is done. At its `await` it gets an
+  `InterruptedError`, so `finally` blocks run. Let that error pass. The body is
+  called with `{ signal, interruptedBy }`: hand the signal to `fetch()` and the
+  like, and look at `interruptedBy` if a second try has to differ. `step` does
+  the body once and returns its value. Steps can be nested, and then only the
+  innermost starts over.
+- Anywhere else the action fails the way actions do. It returns
+  `{ success: false, reason: "interrupted" }` after the handler is done, and the
+  script takes its next step. Existing scripts need no change. Waits
+  (`waitFor*`) are not cut off, they only return no sooner than the handler.
+
+Cutting off means that the script stops waiting for the action. What was already
+sent to the game goes on until the handler does something else: your character
+keeps walking, or chopping.
+
+**Who goes first**: a handler acts only if its `priority` is higher than that of
+whoever has the bot, the script being 0. Otherwise it waits. A higher interrupt
+also cuts off a handler, whose action then fails with `"interrupted"`. A handler
+never runs twice at once: chat and other events that each matter wait in line,
+while of hits, experience and the like it gets the last one next, with all of
+them in `context.events`.
+
+**When it goes wrong**: an error in a handler is logged and does not reach the
+script. A handler that acts or thinks for more than two minutes is given up
+(`timeout`). `nerves.stop(reason)` ends the script from a handler. The timeout
+of the script ends everything, handlers included.
+
+`disconnected` and `reconnected` are only of use with
+`runScript(..., { onDisconnect: "wait" })`, since a script stops at a disconnect
+by default. `nerves.getNewEvents()` returns what happened since you last asked,
+for scripts that would rather look now and then than register handlers.
+
 ## Connection Monitoring
 
 ```typescript

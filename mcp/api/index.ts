@@ -6,6 +6,8 @@ import { BotActions } from '../../sdk/actions';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
+import { NervousSystem } from '../../sdk/nervous-system';
+import { ConsoleCapture, formatLogLine } from '../console-capture';
 import { withExecutionDeadline, throwIfExecutionAborted } from '../../sdk/execution-context';
 
 /**
@@ -41,6 +43,12 @@ export interface BotConnection {
    * NEW chat / system messages. Internal — not part of the SDK surface.
    */
   lastShownMessageTick: number;
+  /** Keeps noticing things between the calls, and runs the handlers that persist. */
+  nerves?: NervousSystem;
+  /** Which of the events that `nerves` noticed were already shown to the agent. */
+  lastShownEvent?: number;
+  /** What handlers logged while no call was running, for the next result. */
+  handlerLogs?: ConsoleCapture;
 }
 
 class BotManager {
@@ -136,7 +144,10 @@ class BotManager {
       bot,
       username,
       connected: true,
-      lastShownMessageTick: -1
+      lastShownMessageTick: -1,
+      nerves: new NervousSystem(bot, sdk, { log: (level, args) => connection.handlerLogs?.push(formatLogLine(level, args)) }),
+      lastShownEvent: 0,
+      handlerLogs: new ConsoleCapture()
     };
 
     // Track connection state changes
@@ -187,6 +198,7 @@ class BotManager {
     if (connection.unsubscribeConnectionState) {
       connection.unsubscribeConnectionState();
     }
+    connection.nerves?.dispose();
     await connection.sdk.disconnect();
     connection.connected = false;
     this.connections.delete(name.toLowerCase());

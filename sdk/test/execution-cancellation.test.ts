@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BotSDK } from '../index';
 import { BotActions } from '../actions';
-import { executionContext, executionWait } from '../execution-context';
+import { abortable, executionContext, executionWait } from '../execution-context';
 import { executeCode, BotExecutions, EXECUTE_CODE_OUTPUT_SCHEMA, type ExecuteCodeResult } from '../../mcp/execute-code';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import { FakeWorld, npc } from './utils/fake-world';
 import { mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -79,6 +80,30 @@ describe('execution cancellation', () => {
         }
         expect(h.internal.stateListeners.size).toBe(0);
         expect(h.internal.pendingActions.size).toBe(0);
+    });
+
+    test('an action that retries its waits does not starve the event loop once it is cancelled', async () => {
+        const world = new FakeWorld();
+        world.tick({ nearbyNpcs: [npc('Goblin', 1)] });
+        const controller = new AbortController();
+        const attacking = executionContext.run({ signal: controller.signal }, () => abortable(world.bot.attack(/goblin/i, 3000)));
+        await Bun.sleep(5);
+        const start = Date.now();
+        controller.abort(new Error('stop'));
+        await expect(attacking).rejects.toThrow('stop');
+        await Bun.sleep(1);
+        expect(Date.now() - start).toBeLessThan(1000);
+    });
+
+    test('a listener runs in the execution that registered it, whoever delivers the event', () => {
+        const h = harness();
+        const scope = (name: string) => ({ signal: new AbortController().signal, log: () => name });
+        const heard: unknown[] = [];
+        const listen = () => { h.sdk.onStateUpdate(() => heard.push(executionContext.getStore()?.log?.('log', []))); };
+        executionContext.run(scope('second'), listen);
+        listen();
+        executionContext.run(scope('first'), () => h.internal.handleMessage(JSON.stringify({ type: 'sdk_state', state: h.internal.state })));
+        expect(heard).toEqual(['second', undefined]);
     });
 
     test('a newer call cancels the running one and starts after it unwinds', async () => {

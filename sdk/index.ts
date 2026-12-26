@@ -32,7 +32,7 @@ import type {
 import type { TradeState } from './types';
 import { PRAYER_INDICES, PRAYER_NAMES, PLAYER_CHAT_TYPES, isPlayerChat, TRADE_REQUEST_CHAT_TYPE } from './types';
 import { ChatHistory } from './chat-history';
-import { executionContext, executionWait, throwIfExecutionAborted } from './execution-context';
+import { bindExecution, executionContext, executionWait, throwIfExecutionAborted } from './execution-context';
 import { redactCredentials } from './redact';
 import * as pathfinding from './pathfinding';
 import { matchesPlayerName, playerNameForms, resolveInterfaceOption, shortestNameMatch, type InterfaceOptionSelector } from './action-quantity';
@@ -489,8 +489,9 @@ export class BotSDK {
     }
 
     onConnectionStateChange(listener: (state: ConnectionState, attempt?: number) => void): () => void {
-        this.connectionListeners.add(listener);
-        return () => this.connectionListeners.delete(listener);
+        const bound = bindExecution(listener);
+        this.connectionListeners.add(bound);
+        return () => this.connectionListeners.delete(bound);
     }
 
     /** Get connection mode (control or observe). */
@@ -1069,8 +1070,9 @@ export class BotSDK {
     // ============ State Subscriptions ============
 
     onStateUpdate(listener: (state: BotWorldState) => void): () => void {
-        this.stateListeners.add(listener);
-        return () => this.stateListeners.delete(listener);
+        const bound = bindExecution(listener);
+        this.stateListeners.add(bound);
+        return () => this.stateListeners.delete(bound);
     }
 
     // ============ Plumbing: Raw Actions ============
