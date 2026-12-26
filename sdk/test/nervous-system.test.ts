@@ -297,6 +297,29 @@ describe('loop and step', () => {
         expect(done).toEqual(['pass 1', 'fled from Goblin', 'cut off by attacked, true', 'tidied up', 'pass 2 after attacked', 'chopped', 'tidied up', 'pass 3', 'chopped', 'tidied up']);
     });
 
+    test('the body has tidied up before it starts over, however deep it was', async () => {
+        const { nerves, world, bot, chop, done } = forest();
+        nerves.on('hurt', () => {}, interrupt);
+        const chopFrom = async (depth: number): Promise<unknown> => {
+            const result = await (depth > 0 ? chopFrom(depth - 1) : bot.chopTree());
+            return result;
+        };
+        const stepping = nerves.step(async ({ interruptedBy }) => {
+            done.push(interruptedBy ? 'again' : 'start');
+            try {
+                await chopFrom(10);
+            } finally {
+                done.push('tidied up');
+            }
+        });
+        await soon();
+        world.hit(1);
+        await soon();
+        chop();
+        await stepping;
+        expect(done).toEqual(['start', 'tidied up', 'again', 'tidied up']);
+    });
+
     test('a loop does not start over when its goal was reached meanwhile', async () => {
         const { nerves, world, bot } = forest();
         let recovered = false;

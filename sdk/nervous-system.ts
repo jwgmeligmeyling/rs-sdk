@@ -422,19 +422,22 @@ export class NervousSystem {
         if (refusal) return refusal;
         const scope = new Scope(store?.signal, run.signal);
         const step: Step = { scope, inner: 0 };
+        let working: Promise<T> | null = null;
         try {
             const turn = this.turn(run, scope.signal);
             if (turn) await turn;
             run.steps.add(step);
             try {
                 const inStep: ExecutionContext = { ...store, signal: scope.signal, lane: { system: this, run, step, acting: false } };
-                return { interruptedBy: null, value: await executionContext.run(inStep, () => abortable(Promise.resolve(body({ signal: scope.signal, interruptedBy })))) };
+                return { interruptedBy: null, value: await executionContext.run(inStep, () => abortable((working = Promise.resolve(body({ signal: scope.signal, interruptedBy }))))) };
             } finally {
                 run.steps.delete(step);
             }
         } catch (error) {
             const reason: unknown = scope.aborted ? scope.signal.reason : null;
             if (!(reason instanceof InterruptedError) || store?.signal.aborted || run.scope.aborted) throw error;
+            // let its `finally` blocks run before the next try, but do not wait for a body that hangs on to something else
+            await Promise.race([Promise.allSettled([working]), new Promise(resolve => setTimeout(resolve, 0))]);
             await this.turn(run, store?.signal ?? run.signal);
             return { interruptedBy: reason.event };
         } finally {
