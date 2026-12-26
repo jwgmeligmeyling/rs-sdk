@@ -1,13 +1,14 @@
 import { resolve } from 'path';
 import type { BotConnection } from './api/index';
-import { ConsoleCapture, formatLogArgument, installExecutionConsoleCapture } from './console-capture';
+import { ConsoleCapture, formatLogArgument, formatLogLine, installExecutionConsoleCapture } from './console-capture';
 import { executionContext, abortable, throwIfExecutionAborted } from '../sdk/execution-context';
+import { EVENT_TYPES, NervousSystem, type EventType, type NervousEvent } from '../sdk/nervous-system';
 import { formatWorldState, summarizeWorldState, type WorldDetail, type WorldSummary } from '../sdk/formatter';
 import { Spells } from '../sdk/spells';
 import { redactCredentials } from '../sdk/redact';
 
-export type ExecutionErrorKind = 'exception' | 'timeout' | 'superseded' | 'cancelled' | 'not_connected' | 'invalid_input' | 'unserializable_result';
-export const EXECUTION_ERROR_KINDS: ExecutionErrorKind[] = ['exception', 'timeout', 'superseded', 'cancelled', 'not_connected', 'invalid_input', 'unserializable_result'];
+export type ExecutionErrorKind = 'exception' | 'timeout' | 'superseded' | 'cancelled' | 'interrupted' | 'not_connected' | 'invalid_input' | 'unserializable_result';
+export const EXECUTION_ERROR_KINDS: ExecutionErrorKind[] = ['exception', 'timeout', 'superseded', 'cancelled', 'interrupted', 'not_connected', 'invalid_input', 'unserializable_result'];
 
 /** Why an execution stopped early; carried as the abort reason so the result can say so. */
 export class ExecutionStopped extends Error {
@@ -21,15 +22,21 @@ export interface ExecuteCodeResult {
   result: unknown;
   logs: string[];
   error: { kind: ExecutionErrorKind; message: string; activeActions: string[] } | null;
+  /** What happened to the character since the last call returned: chat, attacks, damage, deaths, level-ups and so on, oldest first. */
+  events: NoticedEvent[];
   elapsedMs: number;
   world: WorldSummary | null;
 }
+
+export interface NoticedEvent { type: EventType; tick: number; summary: string; mentionsMe: boolean }
 
 export type WorldOption = 'none' | WorldDetail;
 export interface ExecuteOptions {
   /** JSON exposed to the code as `args` (or ctx.args for a script). */
   args?: unknown;
   world?: WorldOption;
+  /** End the call early when one of these happens (event types, or 'mention' for chat addressed to the bot). */
+  wakeOn?: string[];
 }
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
@@ -65,7 +72,7 @@ export class BotExecutions {
 export const botExecutions = new BotExecutions();
 type Manager = { get(name: string): BotConnection | undefined; connect(name: string): Promise<BotConnection> };
 
-/** Records which bot/sdk calls are in flight for diagnostics; once cancelled, calls park instead of throwing. */
+/** Records which bot/sdk calls are in flight for diagnostics; once cancelled, calls park instead of throwing. A handler that outlives the call it was written in goes by its own scope. */
 function tracked<T extends object>(object: T, label: string, active: Map<symbol, string>, signal: AbortSignal): T {
   return new Proxy(object, {
     get(target, prop) {
@@ -73,15 +80,18 @@ function tracked<T extends object>(object: T, label: string, active: Map<symbol,
       if (typeof value !== 'function') return value;
       return (...args: unknown[]) => {
         // A throw here would let a catch-all loop in cancelled code spin and starve the server.
-        if (signal.aborted) return new Promise(() => {});
+        const scope = executionContext.getStore()?.signal ?? signal;
+        if (signal.aborted && scope.aborted) return new Promise(() => {});
         const token = Symbol();
+        const done = () => active.delete(token);
         active.set(token, `${label}.${String(prop)}`);
         try {
           const result = value.apply(target, args);
-          if (result && typeof result.then === 'function') return Promise.resolve(result).finally(() => active.delete(token));
-          active.delete(token);
+          // This also takes note of a rejection, so a call that the code forgot to await cannot end the server.
+          if (result && typeof result.then === 'function') result.then(done, done);
+          else done();
           return result;
-        } catch (error) { active.delete(token); throw error; }
+        } catch (error) { done(); throw error; }
       };
     },
   });
@@ -98,7 +108,7 @@ function redactValue(value: unknown): unknown {
 }
 
 /** Load a script module: `export default async ({ bot, sdk, args }) => ...`. Reloaded when the file changes. */
-async function loadScript(path: string): Promise<(ctx: { bot: unknown; sdk: unknown; args: unknown }) => unknown> {
+async function loadScript(path: string): Promise<(ctx: { bot: unknown; sdk: unknown; nerves: NervousSystem; args: unknown }) => unknown> {
   const absolute = resolve(REPO_ROOT, path);
   const file = Bun.file(absolute);
   if (!(await file.exists())) throw new ExecutionStopped('invalid_input', `Script not found: ${absolute}`);
@@ -114,6 +124,45 @@ async function loadScript(path: string): Promise<(ctx: { bot: unknown; sdk: unkn
   return module.default;
 }
 
+/** End a call as soon as one of these events happens, or at once if one did since the last call. Returns how to stop watching. */
+function wakeUpOn(types: string[], nerves: NervousSystem, since: number, controller: AbortController): () => void {
+  const wakeUp = (event: NervousEvent) => controller.abort(new ExecutionStopped('interrupted', `Woken up: ${event.summary}`));
+  const watching = types.map(type => (type === 'mention'
+    ? nerves.on('chat', { mentionsMe: true }, wakeUp, { name: 'wake_on mention', persist: true })
+    : nerves.on(type as EventType, wakeUp, { name: `wake_on ${type}`, persist: true })));
+  const missed = nerves.eventsSince(since).find(event => types.includes(event.type) || (types.includes('mention') && event.type === 'chat' && event.mentionsMe));
+  if (missed) wakeUp(missed);
+  return () => { for (const stop of watching) stop(); };
+}
+
+/** What `wake_on` accepts. */
+export const WAKE_EVENTS = ['mention', ...EVENT_TYPES];
+const MAX_EVENTS = 100;
+const MAX_EVENT_LINES = 40;
+
+/** One line per event, with a series of blows summed up in one. */
+function eventLines(events: NervousEvent[]): string[] {
+  const lines: string[] = [];
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.type !== 'hurt') {
+      lines.push(`[tick ${event.tick}] ${event.summary}${event.type === 'chat' && event.mentionsMe && !event.private ? ' (to you)' : ''}`);
+      continue;
+    }
+    let damage = event.damage;
+    let last = event;
+    let hits = 1;
+    for (let next = events[i + 1]; next?.type === 'hurt'; next = events[++i + 1]) {
+      damage += next.damage;
+      last = next;
+      hits++;
+    }
+    lines.push(hits === 1 ? `[tick ${event.tick}] ${event.summary}` : `[tick ${event.tick}-${last.tick}] You took ${damage} damage in ${hits} blows (${last.hp}/${last.maxHp} hitpoints left)`);
+  }
+  const omitted = lines.length - MAX_EVENT_LINES;
+  return (omitted > 0 ? [`… ${omitted} earlier`, ...lines.slice(-MAX_EVENT_LINES)] : lines).map(redactCredentials);
+}
+
 export async function executeCode(
   manager: Manager,
   botName: string,
@@ -126,15 +175,19 @@ export async function executeCode(
   installExecutionConsoleCapture();
   const started = Date.now();
   const world = options.world ?? 'brief';
+  const unknown = options.wakeOn?.find(type => !WAKE_EVENTS.includes(type));
+  if (unknown !== undefined) return executionError('invalid_input', `There is no event "${unknown}" to wake up on. There are: ${WAKE_EVENTS.join(', ')}`);
   try {
     return await executions.run(botName, clientSignal, async controller => {
       const logs = new ConsoleCapture();
       const active = new Map<symbol, string>();
       const record = (level: 'log' | 'warn' | 'error', args: unknown[]) => {
-        logs.push((level === 'log' ? '' : `[${level}] `) + args.map(formatLogArgument).join(' '));
+        logs.push(formatLogLine(level, args));
       };
       let connection: BotConnection | undefined;
       let connected = false;
+      let nerves: NervousSystem | undefined;
+      let stopWatching: (() => void) | undefined;
       let result: unknown;
       let failure: unknown;
       let failed = false;
@@ -151,6 +204,8 @@ export async function executeCode(
           if (!connection?.connected) connection = await manager.connect(botName);
           connected = true;
           const sdk = connection.sdk;
+          nerves = connection.nerves ?? new NervousSystem(connection.bot, sdk);
+          if (options.wakeOn?.length) stopWatching = wakeUpOn(options.wakeOn, nerves, connection.lastShownEvent ?? 0, controller);
           try {
             if (sdk.getStateAge() > 10_000) await sdk.waitForStateChange(15_000);
             if (!sdk.getState()?.inGame) await sdk.waitForReady(15_000);
@@ -162,15 +217,19 @@ export async function executeCode(
         } finally { active.delete(connecting); }
         throwIfExecutionAborted();
 
-        const bot = tracked(connection.bot, 'bot', active, controller.signal);
-        const sdk = tracked(connection.sdk, 'sdk', active, controller.signal);
-        if (typeof source !== 'string') return (await loadScript(source.script))({ bot, sdk, args: options.args });
+        const mind = nerves;
+        const bot = tracked(mind.bot, 'bot', active, controller.signal);
+        const sdk = tracked(mind.sdk, 'sdk', active, controller.signal);
+        if (typeof source !== 'string') {
+          const script = await loadScript(source.script);
+          return mind.run(async () => script({ bot, sdk, nerves: mind, args: options.args }));
+        }
         // The inner block lets code redeclare `args` (or bot/sdk) without a parameter clash.
         const compiled = new Bun.Transpiler({ loader: 'ts' }).transformSync(
-          `const __rsExec = async (bot, sdk, Spells, args) => {{\n${source}\n}};`,
+          `const __rsExec = async (bot, sdk, Spells, args, nerves) => {{\n${source}\n}};`,
         );
         const fn = new Function(`${compiled}\nreturn __rsExec;`)();
-        return fn(bot, sdk, Spells, options.args);
+        return mind.run(() => fn(bot, sdk, Spells, options.args, mind));
       };
 
       try {
@@ -182,6 +241,7 @@ export async function executeCode(
       } finally {
         clearTimeout(timer);
         controller.signal.removeEventListener('abort', rememberActions);
+        stopWatching?.();
       }
       const reason = controller.signal.aborted ? controller.signal.reason : undefined;
       // Detached continuations inherit this scope and must not dispatch after it ends.
@@ -205,10 +265,21 @@ export async function executeCode(
         }
       }
 
+      const events = nerves?.eventsSince(connection?.lastShownEvent ?? 0) ?? [];
+      const backlog = connection?.handlerLogs?.lines() ?? [];
+      // Nobody reads the result of a cancelled call, so what is new in it stays new for the next one.
+      const shown = !(reason instanceof ExecutionStopped && reason.kind === 'cancelled');
+      if (!connection?.nerves) nerves?.dispose();
+      else if (shown) connection.lastShownEvent = connection.nerves.eventCount;
+      if (shown && backlog.length) connection!.handlerLogs = new ConsoleCapture();
+
       const parts: string[] = [];
+      if (backlog.length) parts.push('── Logged by your handlers since your last call ──', ...backlog, '');
       if (logs.length) parts.push('── Console ──', ...logs.lines());
       if (failed && error?.kind === 'unserializable_result') {
         parts.push('', '── Error ──', error.message);
+      } else if (failed && error?.kind === 'interrupted') {
+        parts.push('', '── Ended early ──', error.message, `Elapsed: ${Date.now() - started}ms`, `Active action: ${interruptedActions.join(', ') || 'User code'}`);
       } else if (failed) {
         const errorText = failure instanceof Error
           ? formatLogArgument(failure).split('\n').slice(0, 7).join('\n')
@@ -220,6 +291,8 @@ export async function executeCode(
         parts.push('', '── Result ──', JSON.stringify(value, null, 2));
       }
 
+      if (events.length) parts.push('', '── Noticed since your last call ──', ...eventLines(events));
+
       let worldSummary: WorldSummary | null = null;
       const state = connection?.sdk.getState();
       if (state && world !== 'none') {
@@ -230,11 +303,12 @@ export async function executeCode(
         worldSummary = redactValue(summarizeWorldState(state, stateAge, { sinceTick, detail: world })) as WorldSummary;
         parts.push('', '── World State ──', redactCredentials(formatWorldState(state, stateAge, { sinceTick, brief: world === 'brief' })));
         // Advance only from messages present in this snapshot; tolerate client cycle resets.
-        if (ticks.length) connection!.lastShownMessageTick = Math.max(connection!.lastShownMessageTick, ...ticks);
+        if (shown && ticks.length) connection!.lastShownMessageTick = Math.max(connection!.lastShownMessageTick, ...ticks);
       }
       if (typeof source === 'string' && source.length > 2000) parts.push('', '── Tip ──', `For long or reused code, save it as a module under bots/${botName}/ (\`export default async ({ bot, sdk, args }) => ...\`) and pass it as \`script\`.`);
 
-      const structured: ExecuteCodeResult = { ok: !failed, result: value, logs: logs.lines(), error, elapsedMs: Date.now() - started, world: worldSummary };
+      const noticed = events.slice(-MAX_EVENTS).map(event => ({ type: event.type, tick: event.tick, summary: redactCredentials(event.summary), mentionsMe: event.type === 'chat' && event.mentionsMe }));
+      const structured: ExecuteCodeResult = { ok: !failed, result: value, logs: [...backlog, ...logs.lines()], error, events: noticed, elapsedMs: Date.now() - started, world: worldSummary };
       return response(parts.join('\n').trim() || '(no output)', structured);
     });
   } catch (error) {
@@ -246,7 +320,7 @@ export async function executeCode(
 
 /** A failed execute_code result that never ran any code. */
 export function executionError(kind: ExecutionErrorKind, message: string, started = Date.now()) {
-  return response(`Error: ${message}`, { ok: false, result: null, logs: [], error: { kind, message, activeActions: [] }, elapsedMs: Date.now() - started, world: null });
+  return response(`Error: ${message}`, { ok: false, result: null, logs: [], error: { kind, message, activeActions: [] }, events: [], elapsedMs: Date.now() - started, world: null });
 }
 
 function response(text: string, structured: ExecuteCodeResult) {
@@ -273,6 +347,7 @@ export const EXECUTE_CODE_OUTPUT_SCHEMA = obj({
   result: { description: 'The JSON value the code returned, or null.' },
   logs: arr(str),
   error: nullable(obj({ kind: { type: 'string', enum: EXECUTION_ERROR_KINDS }, message: str, activeActions: arr(str) })),
+  events: { ...arr(obj({ type: str, tick: num, summary: str, mentionsMe: bool })), description: 'What happened to the character since the last call returned, oldest first.' },
   elapsedMs: num,
   world: nullable(obj({
     tick: num,

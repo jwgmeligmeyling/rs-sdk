@@ -4,6 +4,7 @@
 import { BotSDK, deriveGatewayUrl } from './index';
 import { BotActions } from './actions';
 import { executionContext, abortable } from './execution-context';
+import { NervousSystem } from './nervous-system';
 import { initPathfinding } from './pathfinding';
 import { formatWorldStateSummary } from './formatter';
 import type { BotWorldState } from './types';
@@ -23,6 +24,8 @@ export class BotDisconnectedError extends Error {
 export interface ScriptContext {
     bot: BotActions;
     sdk: BotSDK;
+    /** React to chat, attacks, deaths and the like while the script goes on, see nervous-system.ts. */
+    nerves: NervousSystem;
     /** JSON passed as MCP execute_code's `args` when it runs this file as a `script`; undefined under runScript(). */
     args?: any;
 }
@@ -281,6 +284,14 @@ async function requireLiveClient(sdk: BotSDK, username: string, server: string |
  * });
  *
  * @example
+ * // Stay alert while working, see nervous-system.ts
+ * await runScript(async ({ bot, sdk, nerves }) => {
+ *   nerves.on('lowHealth', () => bot.eatFood());
+ *   nerves.on('death', walkBack, { mode: 'interrupt' });
+ *   await nerves.loop(() => bot.chopTree());
+ * });
+ *
+ * @example
  * // With existing connection
  * await runScript(async (ctx) => {
  *   await ctx.bot.chopTree();
@@ -348,9 +359,11 @@ export async function runScript(
     }
 
     // Create script context
+    const nerves = new NervousSystem(bot, sdk);
     const ctx: ScriptContext = {
-        bot,
-        sdk,
+        bot: nerves.bot,
+        sdk: nerves.sdk,
+        nerves,
     };
 
     // Baseline XP so the summary can report what the script actually earned
@@ -392,7 +405,7 @@ export async function runScript(
     try {
         // Set up connection monitoring
         disconnectReject = err => executionController.abort(err);
-        const scriptPromise = executionContext.run({ signal: executionController.signal }, () => abortable(script(ctx)));
+        const scriptPromise = executionContext.run({ signal: executionController.signal }, () => abortable(nerves.run(() => script(ctx))));
         if (timeout) timeoutId = setTimeout(() => executionController.abort(new Error(`Script timeout after ${timeout}ms`)), timeout);
 
         // Add connection monitoring if not ignored
@@ -434,6 +447,7 @@ export async function runScript(
         if (unsubscribeConnection) {
             unsubscribeConnection();
         }
+        nerves.dispose();
         // Remove signal handlers
         process.off('SIGTERM', onSigterm);
         process.off('SIGINT', onSigint);

@@ -315,6 +315,105 @@
 
 ---
 
+## NervousSystem (events and handlers)
+
+Available as `nerves` in scripts and in `execute_code`. How it works: "Staying observant" in [README.md](README.md).
+
+| Signature | Description |
+|---|---|
+| `on<T extends EventType>(type: T, handler: EventHandler<T>, options?: HandlerOptions): () => void` | Run `handler` whenever something happens, while the script goes on. Returns a function that unregisters it. ```ts nerves.on('chat', { mentionsMe: true }, async (chat, { sdk }) => sdk.say(await answer(chat))); nerves.on('death', walkBack, { mode: 'interrupt' }); ``` |
+| `on<T extends EventType>(type: T, filter: EventFilter<T>, handler: EventHandler<T>, options?: HandlerOptions): () => void` | The same, for the events that pass a filter. |
+| `off(name: string): boolean` | Unregister the handlers with this name (their event type, for those without a name of their own). Returns whether there were any. |
+| `handlers(): HandlerInfo[]` | The handlers that are registered now. |
+| `async loop(body: (pass: Pass) => unknown, options: { until?: () => boolean } = {}): Promise<void>` | Repeat `body` until `until()` is true. An interrupt makes the body start over from its beginning, unless that is reached. A pass that ends without the world having changed is followed by a wait for the next state, so a loop that finds nothing to do does not spin. ```ts await nerves.loop(() => bot.chopTree(), { until: () => sdk.getInventory().length === 28 }); ``` |
+| `async step<T>(body: (pass: Pass) => T \| Promise<T>): Promise<T>` | Do `body` once, starting over whenever an interrupt gets in between. Steps can be nested; the innermost one starts over. |
+| `async takeTurn(): Promise<void>` | Wait for your turn to act, and keep it until the handler is done. Every action does this by itself. Call it to look at the world after the wait instead of before it: ```ts nerves.on('lowHealth', async () => { await nerves.takeTurn(); if (sdk.getState()!.player!.hp < 10) await bot.eatFood(); }); ``` |
+| `stop(reason: string \| Error = 'Stopped by a handler'): void` | Give up: the script ends here with this error, whatever it was doing. For handlers that find there is no point in going on. |
+| `getEvents({ limit = 20 }: { limit?: number } = {}): NervousEvent[]` | What happened lately and was worth remembering (chat, attacks, damage, deaths, level-ups, ...), oldest first. `limit` 0 for everything still remembered. |
+| `getNewEvents(): NervousEvent[]` | Like getEvents, but only what happened since the last call. |
+
+### Events
+
+Every event also has `type`, `tick` and `summary`, the event in words. Every filter can have `where: (event) => boolean` as well.
+
+| Event | Carries | Filters | When |
+|---|---|---|---|
+| `chat` | `from`, `text`, `private`, `mentionsMe` | `from`, `matching`, `private`, `mentionsMe` | Another player says something in public or whispers to you. `mentionsMe`: it contains your name or is a private message. |
+| `message` | `text` | `matching` | The game itself writes a line in the chat box ("You can't reach that!"). |
+| `tradeRequest` | `from` | `from` | Another player wants to trade. |
+| `npcAppeared` | `npc` | `matching`, `within` | An NPC comes into view, or within the given distance. |
+| `npcGone` | `npc` | `matching`, `within` | An NPC died, left, or got further away than the given distance. |
+| `playerAppeared` | `player` | `matching`, `within` | Another player comes into view, or within the given distance. |
+| `playerGone` | `player` | `matching`, `within` | Another player left, or got further away than the given distance. |
+| `itemAppeared` | `item` | `matching`, `within` | An item appears on the ground, whoever dropped it. |
+| `itemGone` | `item` | `matching`, `within` | An item is no longer on the ground. |
+| `hurt` | `damage`, `hp`, `maxHp`, `by` |  | You lost hitpoints. `by` is the best guess at who did it. |
+| `lowHealth` | `hp`, `maxHp` | `below` | You were hurt and have less than `below` of your hitpoints left (default 0.5). Comes again with every further hit. |
+| `attacked` | `by` |  | Somebody who was not fighting you yet hits you, or tries to. |
+| `combatStarted` | `target` |  | You start fighting somebody. |
+| `death` | `x`, `z`, `level` |  | You died, at these coordinates. You respawn some ticks later. |
+| `respawn` | `x`, `z`, `level` |  | You are alive again. |
+| `levelUp` | `skill`, `level` | `skill` | A level went up. |
+| `xp` | `skill`, `gained`, `total` | `skill` | You gained experience. |
+| `inventoryChanged` | `gained`, `lost`, `freeSlots` | `matching` | Items entered or left your inventory. |
+| `inventoryFull` |  |  | The last free slot of your inventory was filled. |
+| `dialogOpened` | `dialog` | `matching` | A dialog opens. Dialogs that your own actions open count as well. |
+| `idle` | `ticks` | `ticks` | You have not moved, animated, fought or gained anything for `ticks` ticks (default 20). Once per idle spell. |
+| `disconnected` |  |  | The connection was lost or your character left the game. |
+| `reconnected` |  |  | Your character is back in the game. |
+
+### HandlerOptions
+
+```typescript
+interface HandlerOptions {
+  /** 'reflex' (default) runs between the script's actions; 'interrupt' cuts the current one off. */
+  mode?: 'reflex' | 'interrupt';
+  /** For logs and for `off(name)`. Registering a name again replaces the handler that has it. */
+  name?: string;
+  /** A handler has to outrank whoever has the character. The script is 0, a reflex 1 and an interrupt 10 unless you say otherwise. */
+  priority?: number;
+  /** Ignore events for this many ms after one was handled. */
+  cooldown?: number;
+  /** Wait until the events have stopped for this many ms, then handle the last one (`context.events` has them all). */
+  debounce?: number;
+  /** Give up on the handler after this many ms (default 2 minutes, 0 = never). Time spent waiting for its turn does not count. */
+  timeout?: number;
+  /** Unregister after the first event. */
+  once?: boolean;
+  /** Only in execute_code: keep the handler after this call, until `off(name)` or disconnect_bot. Needs a name. */
+  persist?: boolean;
+}
+```
+
+### HandlerContext
+
+```typescript
+interface HandlerContext {
+  bot: BotActions;
+  sdk: BotSDK;
+  nerves: NervousSystem;
+  /** Aborts when the handler has to stop; pass it on to fetch() and the like. */
+  signal: AbortSignal;
+  /** What happened since the last time this handler ran, oldest first, up to and including `event`. */
+  events: NervousEvent<T>[];
+}
+```
+
+### Pass
+
+What a loop or step body gets.
+
+```typescript
+interface Pass {
+  /** Aborts when an interrupt makes the body start over; pass it on to fetch() and the like. */
+  signal: AbortSignal;
+  /** The event that ended the previous try, or null on a fresh start. */
+  interruptedBy: NervousEvent | null;
+}
+```
+
+---
+
 ## Result and state types
 
 ### PlayerCombatState
@@ -459,7 +558,7 @@ interface TradeResult {
   gave: TradeItem[];
   /** Items added to your inventory (by the completed trade). */
   received: TradeItem[];
-  reason?: 'player_not_found' | 'no_response' | 'declined' | 'busy' | 'offer_failed' | 'want_not_met' | 'no_space' | 'not_open' | 'timeout' | 'error';
+  reason?: 'player_not_found' | 'no_response' | 'declined' | 'busy' | 'offer_failed' | 'want_not_met' | 'no_space' | 'not_open' | 'timeout' | 'error' | 'interrupted';
   /** Items from the partner's final offer that did not reach the inventory (dropped on the ground on overflow). */
   possiblyDropped?: TradeItem[];
 }
@@ -473,7 +572,7 @@ interface ServeTradesResult {
   message: string;
   /** Every served session in order, completed and failed alike (check `.success`). */
   trades: TradeResult[];
-  reason?: 'until' | 'max_trades' | 'timeout' | 'error';
+  reason?: 'until' | 'max_trades' | 'timeout' | 'error' | 'interrupted';
 }
 ```
 
@@ -510,7 +609,7 @@ interface PrayerState {
 interface PrayerResult {
   success: boolean;
   message: string;
-  reason?: 'invalid_prayer' | 'no_prayer_points' | 'level_too_low' | 'already_active' | 'already_inactive' | 'timeout';
+  reason?: 'invalid_prayer' | 'no_prayer_points' | 'level_too_low' | 'already_active' | 'already_inactive' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -605,6 +704,7 @@ interface ChopTreeResult {
   success: boolean;
   logs?: InventoryItem;
   message: string;
+  reason?: 'interrupted';
 }
 ```
 
@@ -619,7 +719,7 @@ interface MineRockResult {
   ore?: InventoryItem;
   oresMined: number;
   xpGained: number;
-  reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'inventory_full' | 'rejected' | 'timeout';
+  reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'inventory_full' | 'rejected' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -630,6 +730,7 @@ interface BurnLogsResult {
   success: boolean;
   xpGained: number;
   message: string;
+  reason?: 'interrupted';
 }
 ```
 
@@ -640,7 +741,7 @@ interface PickupResult {
   success: boolean;
   item?: InventoryItem;
   message: string;
-  reason?: 'item_not_found' | 'cant_reach' | 'inventory_full' | 'taken_by_other' | 'timeout';
+  reason?: 'item_not_found' | 'cant_reach' | 'inventory_full' | 'taken_by_other' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -653,7 +754,7 @@ interface DropItemResult {
   message: string;
   /** Inventory slots emptied (a dropped stack counts as one). */
   slotsDropped: number;
-  reason?: 'item_not_found' | 'invalid_amount' | 'timeout';
+  reason?: 'item_not_found' | 'invalid_amount' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -664,6 +765,7 @@ interface TalkResult {
   success: boolean;
   dialog?: DialogState;
   message: string;
+  reason?: 'interrupted';
 }
 ```
 
@@ -679,7 +781,7 @@ interface ShopResult {
   amountBought?: number;
   /** Some but not all of the requested amount was bought. */
   partial?: boolean;
-  reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'out_of_stock' | 'no_inventory_space';
+  reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'out_of_stock' | 'no_inventory_space' | 'interrupted';
 }
 ```
 
@@ -695,7 +797,7 @@ interface ShopSellResult {
   /** Some but not all of the requested amount was sold. */
   partial?: boolean;
   rejected?: boolean;
-  reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'rejected' | 'partial_fill' | 'timeout';
+  reason?: 'invalid_amount' | 'shop_not_open' | 'item_not_found' | 'rejected' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -705,6 +807,7 @@ interface ShopSellResult {
 interface EquipResult {
   success: boolean;
   message: string;
+  reason?: 'interrupted';
 }
 ```
 
@@ -715,6 +818,7 @@ interface UnequipResult {
   success: boolean;
   message: string;
   item?: InventoryItem;
+  reason?: 'interrupted';
 }
 ```
 
@@ -725,6 +829,7 @@ interface EatResult {
   success: boolean;
   hpGained: number;
   message: string;
+  reason?: 'interrupted';
 }
 ```
 
@@ -735,7 +840,7 @@ interface AttackResult {
   success: boolean;
   message: string;
   /** `npc_not_found` also covers players: no target matched. */
-  reason?: 'npc_not_found' | 'no_attack_option' | 'out_of_reach' | 'already_in_combat' | 'not_attackable' | 'died' | 'timeout';
+  reason?: 'npc_not_found' | 'no_attack_option' | 'out_of_reach' | 'already_in_combat' | 'not_attackable' | 'died' | 'timeout' | 'interrupted';
   /** What the resolved target was, when one was found. */
   targetType?: 'npc' | 'player';
 }
@@ -750,7 +855,7 @@ interface CastSpellResult {
   hit?: boolean;
   xpGained?: number;
   /** `npc_not_found` also covers players: no target matched. */
-  reason?: 'npc_not_found' | 'out_of_reach' | 'no_runes' | 'not_attackable' | 'timeout' | 'unknown_spell';
+  reason?: 'npc_not_found' | 'out_of_reach' | 'no_runes' | 'not_attackable' | 'timeout' | 'unknown_spell' | 'interrupted';
   /** What the resolved target was, when one was found. */
   targetType?: 'npc' | 'player';
 }
@@ -762,7 +867,7 @@ interface CastSpellResult {
 interface OpenDoorResult {
   success: boolean;
   message: string;
-  reason?: 'door_not_found' | 'no_open_option' | 'already_open' | 'walk_failed' | 'open_failed' | 'timeout';
+  reason?: 'door_not_found' | 'no_open_option' | 'already_open' | 'walk_failed' | 'open_failed' | 'timeout' | 'interrupted';
   door?: NearbyLoc;
 }
 ```
@@ -775,6 +880,7 @@ interface FletchResult {
   message: string;
   xpGained?: number;
   product?: InventoryItem;
+  reason?: 'interrupted';
 }
 ```
 
@@ -786,7 +892,7 @@ interface CraftLeatherResult {
   message: string;
   xpGained?: number;
   itemsCrafted?: number;
-  reason?: 'no_needle' | 'no_leather' | 'no_thread' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained';
+  reason?: 'no_needle' | 'no_leather' | 'no_thread' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained' | 'interrupted';
 }
 ```
 
@@ -799,7 +905,7 @@ interface SmithResult {
   xpGained?: number;
   itemsSmithed?: number;
   product?: InventoryItem;
-  reason?: 'no_hammer' | 'no_bars' | 'no_anvil' | 'cant_reach' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained';
+  reason?: 'no_hammer' | 'no_bars' | 'no_anvil' | 'cant_reach' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'no_xp_gained' | 'interrupted';
 }
 ```
 
@@ -809,7 +915,7 @@ interface SmithResult {
 interface OpenBankResult {
   success: boolean;
   message: string;
-  reason?: 'no_bank_found' | 'no_bank_option' | 'timeout' | 'dialog_stuck' | 'cant_reach';
+  reason?: 'no_bank_found' | 'no_bank_option' | 'timeout' | 'dialog_stuck' | 'cant_reach' | 'interrupted';
 }
 ```
 
@@ -824,7 +930,7 @@ interface BankDepositResult {
   amountDeposited?: number;
   /** Some but not all of the requested amount was deposited. */
   partial?: boolean;
-  reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout';
+  reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -840,7 +946,7 @@ interface BankWithdrawResult {
   amountWithdrawn?: number;
   /** Some but not all of the requested amount was withdrawn. */
   partial?: boolean;
-  reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout';
+  reason?: 'invalid_amount' | 'bank_not_open' | 'item_not_found' | 'partial_fill' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -850,7 +956,7 @@ interface BankWithdrawResult {
 interface UseItemOnLocResult {
   success: boolean;
   message: string;
-  reason?: 'item_not_found' | 'loc_not_found' | 'cant_reach' | 'timeout';
+  reason?: 'item_not_found' | 'loc_not_found' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -860,7 +966,7 @@ interface UseItemOnLocResult {
 interface UseItemOnNpcResult {
   success: boolean;
   message: string;
-  reason?: 'item_not_found' | 'npc_not_found' | 'cant_reach' | 'timeout';
+  reason?: 'item_not_found' | 'npc_not_found' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -871,7 +977,7 @@ interface InteractLocResult {
   /** Activity observed; for mining this can be an animation before ore arrives. Use mineRock for ore completion. */
   success: boolean;
   message: string;
-  reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout';
+  reason?: 'loc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -882,7 +988,7 @@ interface InteractNpcResult {
   success: boolean;
   message: string;
   /** 'rejected' = the packet reached the server and the server discarded it. */
-  reason?: 'npc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'rejected';
+  reason?: 'npc_not_found' | 'no_matching_option' | 'cant_reach' | 'timeout' | 'rejected' | 'interrupted';
 }
 ```
 
@@ -894,7 +1000,7 @@ interface PickpocketResult {
   message: string;
   xpGained?: number;
   /** 'dispatch_failed' = never reached the game (client stalled or dropped it). 'rejected' = the server discarded the op. Retryable, cheaply. 'not_started' = no attempt message and no rejection either; unaccounted for. 'timeout' = the attempt did start, then never resolved. */
-  reason?: 'npc_not_found' | 'no_pickpocket_option' | 'cant_reach' | 'stunned' | 'timeout' | 'dispatch_failed' | 'rejected' | 'not_started';
+  reason?: 'npc_not_found' | 'no_pickpocket_option' | 'cant_reach' | 'stunned' | 'timeout' | 'dispatch_failed' | 'rejected' | 'not_started' | 'interrupted';
 }
 ```
 
@@ -906,7 +1012,7 @@ interface CraftJewelryResult {
   message: string;
   xpGained?: number;
   product?: InventoryItem;
-  reason?: 'no_bar' | 'no_mould' | 'no_furnace' | 'no_gem' | 'interface_not_opened' | 'level_too_low' | 'timeout';
+  reason?: 'no_bar' | 'no_mould' | 'no_furnace' | 'no_gem' | 'interface_not_opened' | 'level_too_low' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -918,7 +1024,7 @@ interface EnchantResult {
   message: string;
   xpGained?: number;
   product?: InventoryItem;
-  reason?: 'item_not_found' | 'no_runes' | 'level_too_low' | 'timeout';
+  reason?: 'item_not_found' | 'no_runes' | 'level_too_low' | 'timeout' | 'interrupted';
 }
 ```
 
@@ -930,7 +1036,7 @@ interface StringAmuletResult {
   message: string;
   xpGained?: number;
   product?: InventoryItem;
-  reason?: 'no_amulet' | 'no_string' | 'level_too_low' | 'timeout';
+  reason?: 'no_amulet' | 'no_string' | 'level_too_low' | 'timeout' | 'interrupted';
 }
 ```
 

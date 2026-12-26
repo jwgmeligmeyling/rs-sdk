@@ -246,11 +246,32 @@ For the complete method reference, see **[sdk/API.md](sdk/API.md)** (auto-genera
 See `sdk/API.md` for exact async signatures, parameter defaults, and return
 types.
 
+### Staying Observant
+
+You see chat, attacks and deaths that happened since your last `execute_code`
+call in its result (`events`). Read them first, and answer players who talk to
+you. To be called back early, pass `wake_on: ["mention", "attacked", "death"]`.
+
+Your code can react by itself while it works. `nerves` is in scope in
+`execute_code` and in the `runScript` context:
+
+```typescript
+nerves.on("lowHealth", () => bot.eatFood()); // reflex: between two actions of the loop
+nerves.on("death", walkBack, { mode: "interrupt" }); // cuts the current action off
+nerves.on("chat", { mentionsMe: true }, async (chat) => { /* think, then sdk.say(...) */ });
+await nerves.loop(() => bot.chopTree()); // starts over after an interrupt
+```
+
+Outside of `nerves.loop()` an interrupted action returns `success: false` with
+`reason: "interrupted"`. See "Staying observant" in [sdk/README.md](sdk/README.md)
+for the rules, [sdk/API.md](sdk/API.md) for all events, and
+`bots/_example/observant-woodcutter.ts` for a complete script.
+
 ### Code environments
 
-MCP `execute_code` exposes `bot` and `sdk` directly. Standalone
+MCP `execute_code` exposes `bot`, `sdk` and `nerves` directly. Standalone
 `bots/{username}/*.ts` files must import `runScript` and receive
-`{ bot, sdk }` in its callback. Do not paste runner-context expressions into
+`{ bot, sdk, nerves }` in its callback. Do not paste runner-context expressions into
 `execute_code`.
 
 Only one control connection should own a bot. Use observe mode for read-only
@@ -316,6 +337,7 @@ if (!result.success) {
 ```
 
 bots/
+├── _example/          # Complete example scripts, run with a username as argument
 └── {username}/
     ├── bot.env        # Credentials (BOT_USERNAME, PASSWORD, SERVER)
     ├── lab_log.md     # Session notes and observations
@@ -324,6 +346,7 @@ bots/
 sdk/
 ├── index.ts           # BotSDK (low-level)
 ├── actions.ts         # BotActions (high-level)
+├── nervous-system.ts  # nerves: events and handlers
 ├── cli.ts             # CLI for checking state
 └── types.ts           # Type definitions
 

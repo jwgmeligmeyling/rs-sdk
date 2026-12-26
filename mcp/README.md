@@ -97,7 +97,7 @@ runnable standalone:
 ```typescript
 // bots/mybot/chop.ts
 import { runScript, type ScriptFunction } from '../../sdk/runner';
-const main: ScriptFunction = async ({ bot, sdk, args }) => { /* ... */ return sdk.getInventory(); };
+const main: ScriptFunction = async ({ bot, sdk, nerves, args }) => { /* ... */ return sdk.getInventory(); };
 export default main;
 if (import.meta.main) runScript(main);
 ```
@@ -111,16 +111,50 @@ for code-mode harnesses (it matches the tool's `outputSchema`):
   result: unknown,          // the returned JSON value (credentials redacted), or null
   logs: string[],
   error: { kind, message, activeActions } | null,
+  events: [{ type, tick, summary, mentionsMe }], // since the last call returned
   elapsedMs: number,
   world: { player, skills, inventory, equipment, dialog, modal, nearby, messages, ... } | null,
 }
 ```
 
 `error.kind` is one of `exception`, `timeout`, `superseded` (a newer call for
-the same bot replaced this one), `cancelled`, `not_connected`, `invalid_input`
-or `unserializable_result`. Nearby lists are `{ total, items }`, capped by the
-`world` option only, so a probe on a quiet tile has the same shape as the
-result on a busy one.
+the same bot replaced this one), `cancelled`, `interrupted` (`wake_on`),
+`not_connected`, `invalid_input` or `unserializable_result`. Nearby lists are
+`{ total, items }`, capped by the `world` option only, so a probe on a quiet
+tile has the same shape as the result on a busy one.
+
+#### Noticing things
+
+The server keeps watching a connected bot, also while no call is running. Every
+result lists in `events` what happened since the previous one: chat (with
+`mentionsMe`), trade requests, attacks, damage, deaths, level-ups, disconnects.
+So an agent that only looks up between two calls still hears who spoke to it.
+
+- `wake_on` ends a call early when one of the given events happens, with
+  `error.kind: "interrupted"`. Any event name will do, plus `mention` for chat
+  addressed to the bot. Use it with a long-running call, so that a player who
+  asks something need not wait until it is over. An event that happened since
+  the last call ends the new one at once, but only if it is of a kind that
+  `events` lists. The others, like `lowHealth` and `playerAppeared`, are not
+  remembered between calls.
+- `nerves` is in scope next to `bot` and `sdk`, for handlers that react without
+  waiting for the agent. See "Staying observant" in
+  [`sdk/README.md`](../sdk/README.md). They end with the call that registered
+  them, unless you pass `persist: true` and a `name`: then they stay until
+  `nerves.off(name)`, a new handler with that name or `disconnect_bot`. What
+  they log between two calls comes with the next result.
+
+```typescript
+execute_code({
+  bot_name: "mybot",
+  code: `
+    nerves.on('lowHealth', () => bot.eatFood(), { name: 'eat', persist: true });
+    await nerves.loop(() => bot.chopTree());
+  `,
+  timeout: 10,
+  wake_on: ["mention", "death", "inventoryFull"],
+});
+```
 
 ### `list_bots`
 
