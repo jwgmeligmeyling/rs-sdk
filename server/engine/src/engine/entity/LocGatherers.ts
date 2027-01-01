@@ -41,7 +41,7 @@ export default class LocGatherers {
 
     /**
      * A player swings at the loc, which holds it until their roll is due. They can break off a swing and make it again,
-     * but only so many times per roll: every roll can give them their share, so nobody holds a loc without using it up.
+     * but only so many times per roll, and every roll can give them their share, so nobody holds a loc forever.
      */
     start(player: bigint, due: number, tick: number): void {
         const gatherer = this.arrive(player, tick);

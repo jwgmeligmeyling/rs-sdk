@@ -7,8 +7,10 @@ import FontType from '../../src/cache/config/FontType.js';
 import InvType from '../../src/cache/config/InvType.js';
 import LocType from '../../src/cache/config/LocType.js';
 import ObjType from '../../src/cache/config/ObjType.js';
+import VarBitType from '../../src/cache/config/VarBitType.js';
 import VarPlayerType from '../../src/cache/config/VarPlayerType.js';
 import { PlayerLoading } from '../../src/engine/entity/PlayerLoading.js';
+import { PlayerStat } from '../../src/engine/entity/PlayerStat.js';
 import { ScriptOpcode } from '../../src/engine/script/ScriptOpcode.js';
 import ScriptRunner from '../../src/engine/script/ScriptRunner.js';
 import ScriptState from '../../src/engine/script/ScriptState.js';
@@ -524,6 +526,51 @@ check('filling up on a shared rock stops quietly, like it does alone', () => {
         }
         assert(tested > 0, `${name}: the rock never stayed up`);
     }
+});
+
+check('a miner stops when Miner Magnus has enough coal, also on a shared rock', () => {
+    const [x, z] = [2526, 3895]; // in Miscellania
+    const loc = [...(W.gameMap.getZone(x, z, 0) as Zone).getAllLocsUnsafe()].find(loc => loc.type === locId('coalrock1') || loc.type === locId('coalrock2'))!;
+    assert(loc, 'no coal rock');
+    const spots: [number, number][] = [];
+    const from = [first.x, first.z];
+    for (first.x = loc.x - 1; first.x <= loc.x + loc.width; first.x++) {
+        for (first.z = loc.z - 1; first.z <= loc.z + loc.length; first.z++) {
+            if (!isMapBlocked(first.x, first.z, 0) && first.inOperableDistance(loc)) spots.push([first.x, first.z]);
+        }
+    }
+    [first.x, first.z] = from;
+    const approval = VarBitType.getId('misc_approval');
+    const mined = PlayerStat.MINING;
+    let stoodOn = 0;
+    for (let round = 0; round < 24; round++) {
+        for (const p of [first, second]) {
+            p.vars[VarPlayerType.getId('misc_quest')] = 100;
+            p.vars[VarPlayerType.getId('misc_last_update')] = Math.floor(Date.now() / 60_000);
+        }
+        first.setVarBit(approval, 126);
+        second.setVarBit(approval, 40);
+        let xp = first.stats[mined];
+        const coal: number[] = [];
+        const run = gather(
+            { loc, spots },
+            [],
+            [
+                { player: first, tools: ['rune_pickaxe'], seed: 9000 + round },
+                { player: second, tools: ['bronze_pickaxe'], seed: 9100 + round }
+            ],
+            300,
+            () => {
+                if (first.stats[mined] > xp) coal.push(tick - started);
+                xp = first.stats[mined];
+            }
+        );
+        const emptied = run.stages[1]?.at;
+        assert(emptied, `round ${round}: never depleted`);
+        assert(coal.length <= 1, `round ${round}: went on mining, ${coal.length} coal`);
+        if (coal.length === 1 && coal[0] < emptied - 5) stoodOn++;
+    }
+    assert(stoodOn > 0, 'the rock never stayed up for the other miner');
 });
 
 check('hacking through a shared jungle tree works for both players', () => {
