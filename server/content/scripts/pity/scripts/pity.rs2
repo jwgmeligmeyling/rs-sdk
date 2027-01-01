@@ -1,0 +1,191 @@
+// rs-sdk: bad luck protection for unique drops.
+//
+// Every roll that could have given a unique adds its chance to that item's counter. Once the chances
+// since the last one add up to certainty the item is given, so a 1/128 drop comes on the 128th kill at
+// the latest. The rolls themselves keep their odds: a lucky one still pays early, and starts the count over.
+//
+// The counter belongs to the item, not to the monster: a drop shared by several monsters keeps its
+// progress when the player moves from one to another, each kill counting for what it was worth.
+//
+// A drop table with a unique in it needs two things:
+//   - once per kill, before anything is rolled: ~pity_drop(item, chance, size) with the odds of the table,
+//     and ~pity_shared_tables if it can roll ~randomjewel or ~ultrarare_getitem
+//   - next to the drop itself: ~pity_reset(item)
+// engine/test/pity.test.ts plays out every roll of every table and compares it with these numbers.
+//
+// Unique here means equipment, or a part of it, that only ever comes from a roll. Not counted: tier
+// filler that drops all over (black armour, spears up to adamant), plain robes, keys, talismans, clue scrolls.
+
+// Count a $chance in $size roll for the item. True if that makes it certain: the caller has to hand it over.
+[proc,pity_due](obj $item, int $chance, int $size)(boolean)
+if ($chance < 1 | map_members = ^false) { // uniques only come from members content, a free world does not give them
+    return(false);
+}
+def_int $share = scale($chance, $size, ^pity_certain);
+// round up what does not divide evenly, or 45 times 1/45 would fall short
+if (scale($share, $chance, $size) < ^pity_certain) {
+    $share = add($share, 1);
+}
+if (~pity_add($item, $share) < ^pity_certain) {
+    return(false);
+}
+~pity_reset($item);
+return(true);
+
+// Start the count over, because the item was given.
+[proc,pity_reset](obj $item)
+if (map_members = ^true) {
+    ~pity_add($item, sub(0, ~pity_add($item, 0)));
+}
+
+// For monsters: count the kill, and drop the item if it is due.
+[proc,pity_drop](namedobj $item, int $chance, int $size)
+if (~pity_due($item, $chance, $size) = true) {
+    obj_add(npc_coord, $item, 1, ^lootdrop_duration);
+}
+
+// Count a kill for the uniques behind ~ultrarare_getitem and ~randomjewel.
+// $ultrarare and $jewel are how many of the table's $size rolls lead to each. $size can be up to 512.
+[proc,pity_shared_tables](int $ultrarare, int $jewel, int $size)
+~pity_drop(dragon_med_helm, $ultrarare, multiply($size, 128));
+~pity_megarare(rune_spear, 8, $ultrarare, $jewel, $size);
+~pity_megarare(dragonshield_a, 4, $ultrarare, $jewel, $size);
+~pity_megarare(dragon_spear, 3, $ultrarare, $jewel, $size);
+
+// $weight is the item's share of the 128 rolls in ~megararetable
+[proc,pity_megarare](namedobj $item, int $weight, int $ultrarare, int $jewel, int $size)
+// ~ultrarare_getitem goes straight to ~megararetable on 15 of its 128 rolls
+def_boolean $due = ~pity_due($item, calc($ultrarare * 15 * $weight), calc($size * 128 * 128));
+// and to ~randomjewel on 20, where one roll leads there after Legends' Quest
+if (%legendsquest = ^legends_complete) {
+    def_int $jewel_size = 128;
+    if (inv_total(worn, ring_of_wealth) > 0) {
+        $jewel_size = 65;
+    }
+    if (~pity_due($item, calc(($ultrarare * 20 + $jewel * 128) * $weight), calc($size * 128 * $jewel_size * 128)) = true) {
+        $due = true;
+    }
+}
+if ($due = true) {
+    session_log(^log_adventure, "Defeated a <npc_name> and received a <oc_name($item)>!");
+    obj_add(npc_coord, $item, 1, ^lootdrop_duration);
+}
+
+// Add to an item's counter and return it. An item without one is left alone.
+[proc,pity_add](obj $item, int $amount)(int)
+switch_obj ($item) {
+    // Monster drops
+    case dragon_chainbody : %pity_dragon_chainbody = add(%pity_dragon_chainbody, $amount); return(%pity_dragon_chainbody);
+    case dragon_platelegs : %pity_dragon_platelegs = add(%pity_dragon_platelegs, $amount); return(%pity_dragon_platelegs);
+    case dragon_med_helm : %pity_dragon_med_helm = add(%pity_dragon_med_helm, $amount); return(%pity_dragon_med_helm);
+    case dragonshield_a : %pity_dragonshield_a = add(%pity_dragonshield_a, $amount); return(%pity_dragonshield_a);
+    case dragon_spear : %pity_dragon_spear = add(%pity_dragon_spear, $amount); return(%pity_dragon_spear);
+    case rune_spear : %pity_rune_spear = add(%pity_rune_spear, $amount); return(%pity_rune_spear);
+    case abyssal_whip : %pity_abyssal_whip = add(%pity_abyssal_whip, $amount); return(%pity_abyssal_whip);
+    case granite_maul : %pity_granite_maul = add(%pity_granite_maul, $amount); return(%pity_granite_maul);
+    case granite_shield : %pity_granite_shield = add(%pity_granite_shield, $amount); return(%pity_granite_shield);
+    case lava_battlestaff : %pity_lava_battlestaff = add(%pity_lava_battlestaff, $amount); return(%pity_lava_battlestaff);
+    case black_claws : %pity_black_claws = add(%pity_black_claws, $amount); return(%pity_black_claws);
+    case viking_shield : %pity_viking_shield = add(%pity_viking_shield, $amount); return(%pity_viking_shield);
+    case viking_helmet : %pity_viking_helmet = add(%pity_viking_helmet, $amount); return(%pity_viking_helmet);
+    case mystic_hat_light : %pity_mystic_hat_light = add(%pity_mystic_hat_light, $amount); return(%pity_mystic_hat_light);
+    case mystic_robe_top_light : %pity_mystic_robe_top_light = add(%pity_mystic_robe_top_light, $amount); return(%pity_mystic_robe_top_light);
+    case mystic_robe_bottom_light : %pity_mystic_robe_bottom_light = add(%pity_mystic_robe_bottom_light, $amount); return(%pity_mystic_robe_bottom_light);
+    case mystic_gloves_light : %pity_mystic_gloves_light = add(%pity_mystic_gloves_light, $amount); return(%pity_mystic_gloves_light);
+    case mystic_boots_light : %pity_mystic_boots_light = add(%pity_mystic_boots_light, $amount); return(%pity_mystic_boots_light);
+    case mystic_hat_dark : %pity_mystic_hat_dark = add(%pity_mystic_hat_dark, $amount); return(%pity_mystic_hat_dark);
+    case mystic_robe_top_dark : %pity_mystic_robe_top_dark = add(%pity_mystic_robe_top_dark, $amount); return(%pity_mystic_robe_top_dark);
+    case mystic_robe_bottom_dark : %pity_mystic_robe_bottom_dark = add(%pity_mystic_robe_bottom_dark, $amount); return(%pity_mystic_robe_bottom_dark);
+    case mystic_gloves_dark : %pity_mystic_gloves_dark = add(%pity_mystic_gloves_dark, $amount); return(%pity_mystic_gloves_dark);
+    case mystic_boots_dark : %pity_mystic_boots_dark = add(%pity_mystic_boots_dark, $amount); return(%pity_mystic_boots_dark);
+    case bronze_armoured_boots : %pity_bronze_armoured_boots = add(%pity_bronze_armoured_boots, $amount); return(%pity_bronze_armoured_boots);
+    case iron_armoured_boots : %pity_iron_armoured_boots = add(%pity_iron_armoured_boots, $amount); return(%pity_iron_armoured_boots);
+    case steel_armoured_boots : %pity_steel_armoured_boots = add(%pity_steel_armoured_boots, $amount); return(%pity_steel_armoured_boots);
+    case black_armoured_boots : %pity_black_armoured_boots = add(%pity_black_armoured_boots, $amount); return(%pity_black_armoured_boots);
+    case mithril_armoured_boots : %pity_mithril_armoured_boots = add(%pity_mithril_armoured_boots, $amount); return(%pity_mithril_armoured_boots);
+    case adamant_armoured_boots : %pity_adamant_armoured_boots = add(%pity_adamant_armoured_boots, $amount); return(%pity_adamant_armoured_boots);
+    case rune_armoured_boots : %pity_rune_armoured_boots = add(%pity_rune_armoured_boots, $amount); return(%pity_rune_armoured_boots);
+    // Easy clue caskets
+    case black_platebody_trim : %pity_black_platebody_trim = add(%pity_black_platebody_trim, $amount); return(%pity_black_platebody_trim);
+    case black_platelegs_trim : %pity_black_platelegs_trim = add(%pity_black_platelegs_trim, $amount); return(%pity_black_platelegs_trim);
+    case black_full_helm_trim : %pity_black_full_helm_trim = add(%pity_black_full_helm_trim, $amount); return(%pity_black_full_helm_trim);
+    case black_kiteshield_trim : %pity_black_kiteshield_trim = add(%pity_black_kiteshield_trim, $amount); return(%pity_black_kiteshield_trim);
+    case black_platebody_gold : %pity_black_platebody_gold = add(%pity_black_platebody_gold, $amount); return(%pity_black_platebody_gold);
+    case black_platelegs_gold : %pity_black_platelegs_gold = add(%pity_black_platelegs_gold, $amount); return(%pity_black_platelegs_gold);
+    case black_full_helm_gold : %pity_black_full_helm_gold = add(%pity_black_full_helm_gold, $amount); return(%pity_black_full_helm_gold);
+    case black_kiteshield_gold : %pity_black_kiteshield_gold = add(%pity_black_kiteshield_gold, $amount); return(%pity_black_kiteshield_gold);
+    case highwaymanmask : %pity_highwaymanmask = add(%pity_highwaymanmask, $amount); return(%pity_highwaymanmask);
+    case berret_blue : %pity_berret_blue = add(%pity_berret_blue, $amount); return(%pity_berret_blue);
+    case berret_black : %pity_berret_black = add(%pity_berret_black, $amount); return(%pity_berret_black);
+    case berret_white : %pity_berret_white = add(%pity_berret_white, $amount); return(%pity_berret_white);
+    case boots_wizard : %pity_boots_wizard = add(%pity_boots_wizard, $amount); return(%pity_boots_wizard);
+    case black_plateskirt_trim : %pity_black_plateskirt_trim = add(%pity_black_plateskirt_trim, $amount); return(%pity_black_plateskirt_trim);
+    case black_plateskirt_gold : %pity_black_plateskirt_gold = add(%pity_black_plateskirt_gold, $amount); return(%pity_black_plateskirt_gold);
+    // Medium clue caskets
+    case boots_ranger : %pity_boots_ranger = add(%pity_boots_ranger, $amount); return(%pity_boots_ranger);
+    case adamant_full_helm_trim : %pity_adamant_full_helm_trim = add(%pity_adamant_full_helm_trim, $amount); return(%pity_adamant_full_helm_trim);
+    case adamant_platebody_trim : %pity_adamant_platebody_trim = add(%pity_adamant_platebody_trim, $amount); return(%pity_adamant_platebody_trim);
+    case adamant_platelegs_trim : %pity_adamant_platelegs_trim = add(%pity_adamant_platelegs_trim, $amount); return(%pity_adamant_platelegs_trim);
+    case adamant_kiteshield_trim : %pity_adamant_kiteshield_trim = add(%pity_adamant_kiteshield_trim, $amount); return(%pity_adamant_kiteshield_trim);
+    case adamant_platebody_gold : %pity_adamant_platebody_gold = add(%pity_adamant_platebody_gold, $amount); return(%pity_adamant_platebody_gold);
+    case adamant_platelegs_gold : %pity_adamant_platelegs_gold = add(%pity_adamant_platelegs_gold, $amount); return(%pity_adamant_platelegs_gold);
+    case adamant_full_helm_gold : %pity_adamant_full_helm_gold = add(%pity_adamant_full_helm_gold, $amount); return(%pity_adamant_full_helm_gold);
+    case adamant_kiteshield_gold : %pity_adamant_kiteshield_gold = add(%pity_adamant_kiteshield_gold, $amount); return(%pity_adamant_kiteshield_gold);
+    case headband_red : %pity_headband_red = add(%pity_headband_red, $amount); return(%pity_headband_red);
+    case headband_black : %pity_headband_black = add(%pity_headband_black, $amount); return(%pity_headband_black);
+    case headband_brown : %pity_headband_brown = add(%pity_headband_brown, $amount); return(%pity_headband_brown);
+    case adamant_plateskirt_trim : %pity_adamant_plateskirt_trim = add(%pity_adamant_plateskirt_trim, $amount); return(%pity_adamant_plateskirt_trim);
+    case adamant_plateskirt_gold : %pity_adamant_plateskirt_gold = add(%pity_adamant_plateskirt_gold, $amount); return(%pity_adamant_plateskirt_gold);
+    // Hard clue caskets
+    case robinhoodhat : %pity_robinhoodhat = add(%pity_robinhoodhat, $amount); return(%pity_robinhoodhat);
+    case rune_full_helm_trim : %pity_rune_full_helm_trim = add(%pity_rune_full_helm_trim, $amount); return(%pity_rune_full_helm_trim);
+    case rune_platebody_trim : %pity_rune_platebody_trim = add(%pity_rune_platebody_trim, $amount); return(%pity_rune_platebody_trim);
+    case rune_platelegs_trim : %pity_rune_platelegs_trim = add(%pity_rune_platelegs_trim, $amount); return(%pity_rune_platelegs_trim);
+    case rune_kiteshield_trim : %pity_rune_kiteshield_trim = add(%pity_rune_kiteshield_trim, $amount); return(%pity_rune_kiteshield_trim);
+    case rune_full_helm_gold : %pity_rune_full_helm_gold = add(%pity_rune_full_helm_gold, $amount); return(%pity_rune_full_helm_gold);
+    case rune_platebody_gold : %pity_rune_platebody_gold = add(%pity_rune_platebody_gold, $amount); return(%pity_rune_platebody_gold);
+    case rune_platelegs_gold : %pity_rune_platelegs_gold = add(%pity_rune_platelegs_gold, $amount); return(%pity_rune_platelegs_gold);
+    case rune_kiteshield_gold : %pity_rune_kiteshield_gold = add(%pity_rune_kiteshield_gold, $amount); return(%pity_rune_kiteshield_gold);
+    case piratehat : %pity_piratehat = add(%pity_piratehat, $amount); return(%pity_piratehat);
+    case cavalier_brown : %pity_cavalier_brown = add(%pity_cavalier_brown, $amount); return(%pity_cavalier_brown);
+    case cavalier_dark : %pity_cavalier_dark = add(%pity_cavalier_dark, $amount); return(%pity_cavalier_dark);
+    case cavalier_black : %pity_cavalier_black = add(%pity_cavalier_black, $amount); return(%pity_cavalier_black);
+    case rune_full_helm_zamorak : %pity_rune_full_helm_zamorak = add(%pity_rune_full_helm_zamorak, $amount); return(%pity_rune_full_helm_zamorak);
+    case rune_platebody_zamorak : %pity_rune_platebody_zamorak = add(%pity_rune_platebody_zamorak, $amount); return(%pity_rune_platebody_zamorak);
+    case rune_platelegs_zamorak : %pity_rune_platelegs_zamorak = add(%pity_rune_platelegs_zamorak, $amount); return(%pity_rune_platelegs_zamorak);
+    case rune_kiteshield_zamorak : %pity_rune_kiteshield_zamorak = add(%pity_rune_kiteshield_zamorak, $amount); return(%pity_rune_kiteshield_zamorak);
+    case rune_full_helm_guthix : %pity_rune_full_helm_guthix = add(%pity_rune_full_helm_guthix, $amount); return(%pity_rune_full_helm_guthix);
+    case rune_platebody_guthix : %pity_rune_platebody_guthix = add(%pity_rune_platebody_guthix, $amount); return(%pity_rune_platebody_guthix);
+    case rune_platelegs_guthix : %pity_rune_platelegs_guthix = add(%pity_rune_platelegs_guthix, $amount); return(%pity_rune_platelegs_guthix);
+    case rune_kiteshield_guthix : %pity_rune_kiteshield_guthix = add(%pity_rune_kiteshield_guthix, $amount); return(%pity_rune_kiteshield_guthix);
+    case rune_full_helm_saradomin : %pity_rune_full_helm_saradomin = add(%pity_rune_full_helm_saradomin, $amount); return(%pity_rune_full_helm_saradomin);
+    case rune_platebody_saradomin : %pity_rune_platebody_saradomin = add(%pity_rune_platebody_saradomin, $amount); return(%pity_rune_platebody_saradomin);
+    case rune_platelegs_saradomin : %pity_rune_platelegs_saradomin = add(%pity_rune_platelegs_saradomin, $amount); return(%pity_rune_platelegs_saradomin);
+    case rune_kiteshield_saradomin : %pity_rune_kiteshield_saradomin = add(%pity_rune_kiteshield_saradomin, $amount); return(%pity_rune_kiteshield_saradomin);
+    case rune_plateskirt_guthix : %pity_rune_plateskirt_guthix = add(%pity_rune_plateskirt_guthix, $amount); return(%pity_rune_plateskirt_guthix);
+    case rune_plateskirt_saradomin : %pity_rune_plateskirt_saradomin = add(%pity_rune_plateskirt_saradomin, $amount); return(%pity_rune_plateskirt_saradomin);
+    case rune_plateskirt_zamorak : %pity_rune_plateskirt_zamorak = add(%pity_rune_plateskirt_zamorak, $amount); return(%pity_rune_plateskirt_zamorak);
+    case rune_plateskirt_trim : %pity_rune_plateskirt_trim = add(%pity_rune_plateskirt_trim, $amount); return(%pity_rune_plateskirt_trim);
+    case rune_plateskirt_gold : %pity_rune_plateskirt_gold = add(%pity_rune_plateskirt_gold, $amount); return(%pity_rune_plateskirt_gold);
+    case rune_platebody_goldplate : %pity_rune_platebody_goldplate = add(%pity_rune_platebody_goldplate, $amount); return(%pity_rune_platebody_goldplate);
+    case rune_platelegs_goldplate : %pity_rune_platelegs_goldplate = add(%pity_rune_platelegs_goldplate, $amount); return(%pity_rune_platelegs_goldplate);
+    case rune_full_helm_goldplate : %pity_rune_full_helm_goldplate = add(%pity_rune_full_helm_goldplate, $amount); return(%pity_rune_full_helm_goldplate);
+    case rune_plateskirt_goldplate : %pity_rune_plateskirt_goldplate = add(%pity_rune_plateskirt_goldplate, $amount); return(%pity_rune_plateskirt_goldplate);
+    case rune_kiteshield_goldplate : %pity_rune_kiteshield_goldplate = add(%pity_rune_kiteshield_goldplate, $amount); return(%pity_rune_kiteshield_goldplate);
+    // God book pages, from every casket
+    case holy_book_s_page1 : %pity_holy_book_s_page1 = add(%pity_holy_book_s_page1, $amount); return(%pity_holy_book_s_page1);
+    case holy_book_s_page2 : %pity_holy_book_s_page2 = add(%pity_holy_book_s_page2, $amount); return(%pity_holy_book_s_page2);
+    case holy_book_s_page3 : %pity_holy_book_s_page3 = add(%pity_holy_book_s_page3, $amount); return(%pity_holy_book_s_page3);
+    case holy_book_s_page4 : %pity_holy_book_s_page4 = add(%pity_holy_book_s_page4, $amount); return(%pity_holy_book_s_page4);
+    case holy_book_z_page1 : %pity_holy_book_z_page1 = add(%pity_holy_book_z_page1, $amount); return(%pity_holy_book_z_page1);
+    case holy_book_z_page2 : %pity_holy_book_z_page2 = add(%pity_holy_book_z_page2, $amount); return(%pity_holy_book_z_page2);
+    case holy_book_z_page3 : %pity_holy_book_z_page3 = add(%pity_holy_book_z_page3, $amount); return(%pity_holy_book_z_page3);
+    case holy_book_z_page4 : %pity_holy_book_z_page4 = add(%pity_holy_book_z_page4, $amount); return(%pity_holy_book_z_page4);
+    case holy_book_g_page1 : %pity_holy_book_g_page1 = add(%pity_holy_book_g_page1, $amount); return(%pity_holy_book_g_page1);
+    case holy_book_g_page2 : %pity_holy_book_g_page2 = add(%pity_holy_book_g_page2, $amount); return(%pity_holy_book_g_page2);
+    case holy_book_g_page3 : %pity_holy_book_g_page3 = add(%pity_holy_book_g_page3, $amount); return(%pity_holy_book_g_page3);
+    case holy_book_g_page4 : %pity_holy_book_g_page4 = add(%pity_holy_book_g_page4, $amount); return(%pity_holy_book_g_page4);
+    // Shade chests: the cloth splitbark armour is made of
+    case fine_cloth : %pity_fine_cloth = add(%pity_fine_cloth, $amount); return(%pity_fine_cloth);
+    case default : return(0);
+}

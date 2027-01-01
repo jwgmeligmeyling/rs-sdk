@@ -11,9 +11,14 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // the level is from https://web.archive.org/web/20050212070137/http://www.tip.it/runescape/index.php?rs2monster_id=421; the rate is a later one
 ~trail_mediumcluedrop(128, npc_coord);
 
+~pity_drop(mystic_boots_light, 1, 512);
+~pity_drop(iron_armoured_boots, 1, 128);
+~pity_shared_tables(0, 2, 128);
+
 // pre roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_boots_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_boots_light);
     return;
 }
 
@@ -54,6 +59,7 @@ if ($random < 21) {
     obj_add(npc_coord, steel_dagger, 1, ^lootdrop_duration);
 } else if ($random < 123) {
     obj_add(npc_coord, iron_armoured_boots, 1, ^lootdrop_duration);
+    ~pity_reset(iron_armoured_boots);
 } else if ($random < 124) {
     obj_add(npc_coord, steel_longsword, 1, ^lootdrop_duration);
 } else if ($random < 125) {

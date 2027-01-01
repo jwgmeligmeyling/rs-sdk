@@ -15,13 +15,26 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
+~pity_drop(lava_battlestaff, 1, 1024);
+~pity_drop(mystic_boots_dark, 2, 1024);
+~pity_drop(mystic_hat_dark, 2, 1024);
+
 def_int $random;
 
 if (random(1024) < 5) {
     $random = random(5);
-    if ($random = 0) obj_add(npc_coord, lava_battlestaff, 1, ^lootdrop_duration);
-    else if ($random < 3) obj_add(npc_coord, mystic_boots_dark, 1, ^lootdrop_duration);
-    else obj_add(npc_coord, mystic_hat_dark, 1, ^lootdrop_duration);
+    if ($random = 0) {
+        obj_add(npc_coord, lava_battlestaff, 1, ^lootdrop_duration);
+        ~pity_reset(lava_battlestaff);
+    }
+    else if ($random < 3) {
+        obj_add(npc_coord, mystic_boots_dark, 1, ^lootdrop_duration);
+        ~pity_reset(mystic_boots_dark);
+    }
+    else {
+        obj_add(npc_coord, mystic_hat_dark, 1, ^lootdrop_duration);
+        ~pity_reset(mystic_hat_dark);
+    }
 } else {
     $random = random(128);
     if ($random < 21) {

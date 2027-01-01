@@ -37,6 +37,8 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // and https://twitter.com/JagexAsh/status/1346426487268900864
 // todo: get some more data
 
+~pity_shared_tables(0, 1, 256);
+
 // Fan sites fail to mention the air rune drops, but two of them mention a swordfish drop.
 // - https://web.archive.org/web/20061104102323/http://runehints.com/revents.php
 // - https://web.archive.org/web/20040713074721/http://runehq.com/viewguidedb.php?id=00206

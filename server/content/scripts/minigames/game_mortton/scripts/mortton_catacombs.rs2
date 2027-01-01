@@ -690,6 +690,7 @@ return ($namedobj,$count);
 // guess based on these and osrs + rs3 droptables + silver droptable leak
 def_namedobj $namedobj;
 def_int $count = 1;
+~pity_shade_cloth(add($key_tier, 1), 135, 3, 81);
 def_int $temp = add(1,sub(random(135),$key_tier));
 if($temp < 135){$namedobj=cert_willow_logs;$count=~random_range(5,14);}
 if($temp < 125) {
@@ -726,7 +727,7 @@ if($temp < 18) {$namedobj=steel_chainbody;$count=1;}
 if($temp < 13) {$namedobj=mithril_med_helm;$count=1;}
 if($temp < 10) {$namedobj=adamantite_bar;$count=3;}
 if($temp < 4) {$namedobj=emerald_ring;$count=1;}
-if($temp < 2) {$namedobj=fine_cloth;$count=1;}
+if($temp < 2) {$namedobj=fine_cloth;$count=1; ~pity_reset(fine_cloth);}
 return ($namedobj,$count);
 
 [proc,ShadeblackDrop](int $key_tier)(namedobj, int)
@@ -737,6 +738,7 @@ return ($namedobj,$count);
 // guess based on these and osrs + rs3 droptables + silver droptable leak
 def_namedobj $namedobj;
 def_int $count = 1;
+~pity_shade_cloth(add($key_tier, 6), 142, 4, 64);
 def_int $temp = add(1,sub(random(142),$key_tier));
 if($temp < 142)
 {
@@ -785,7 +787,7 @@ if($temp < 11) {$namedobj=staff_of_air;$count=1;}
 if($temp < 10) {$namedobj=staff_of_water;$count=1;}
 if($temp < 9) {$namedobj=staff_of_earth;$count=1;}
 if($temp < 8) {$namedobj=staff_of_fire;$count=1;}
-if($temp < 7) {$namedobj=fine_cloth;$count=1;}
+if($temp < 7) {$namedobj=fine_cloth;$count=1; ~pity_reset(fine_cloth);}
 return ($namedobj,$count);
 
 [proc,ShadesilverDrop](int $key_tier)(namedobj, int)
@@ -794,6 +796,7 @@ return ($namedobj,$count);
 // https://i.imgur.com/SFUHEv2.png
 def_namedobj $namedobj;
 def_int $count = 1;
+~pity_shade_cloth(add($key_tier, 17), 153, 2, 80);
 def_int $temp = add(1,sub(random(153),$key_tier));
 if($temp < 153) 
 {
@@ -838,5 +841,5 @@ if($temp < 25) {$namedobj=Rune_Sword;$count=1;}
 if($temp < 22) {$namedobj=Rune_Scimitar;$count=1;}
 if($temp < 20) {$namedobj=Rune_longsword;$count=1;}
 if($temp < 19) {$namedobj=Rune_Chainbody;$count=1;}
-if($temp < 18) {$namedobj=fine_cloth;$count=1;}
+if($temp < 18) {$namedobj=fine_cloth;$count=1; ~pity_reset(fine_cloth);}
 return ($namedobj,$count);

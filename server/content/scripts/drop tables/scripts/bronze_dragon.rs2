@@ -7,9 +7,13 @@ if (npc_findhero = ^true) {
     obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
     obj_add(npc_coord, bronze_bar, 5, ^lootdrop_duration);
 
+    ~pity_drop(dragon_platelegs, 1, 1024);
+    ~pity_shared_tables(1, 4, 128);
+
     if (random(1024) = 0) {
         // TODO: dragon plateskirt here after March 29th 2005
         obj_add(npc_coord, dragon_platelegs, 1, ^lootdrop_duration);
+        ~pity_reset(dragon_platelegs);
         return ();
     }
 

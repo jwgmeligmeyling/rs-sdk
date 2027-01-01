@@ -8,9 +8,13 @@ if (npc_findhero = ^false) {
     return;
 }
 
+~pity_drop(mystic_gloves_light, 1, 512);
+~pity_shared_tables(0, 6, 128);
+
 // pre roll
 if (random(512) = 0) {
     obj_add(npc_coord, mystic_gloves_light, 1, ^lootdrop_duration);
+    ~pity_reset(mystic_gloves_light);
     return;
 }
 

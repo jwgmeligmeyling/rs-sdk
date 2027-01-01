@@ -1,0 +1,14 @@
+// rs-sdk: bad luck protection for the fine cloth in the shade chests, see pity.rs2.
+// $cloth of the chest's $size rolls are cloth. Another $clue are a clue scroll, which a player who already
+// has one rolls again on $reroll, where as many are cloth. Cloth that is due comes on top of the treasure.
+[proc,pity_shade_cloth](int $cloth, int $size, int $clue, int $reroll)
+def_boolean $due = false;
+if (~trail_hasclue_all = true) {
+    $due = ~pity_due(fine_cloth, calc($cloth * ($reroll + $clue)), calc($size * $reroll));
+} else {
+    $due = ~pity_due(fine_cloth, $cloth, $size);
+}
+if ($due = true) {
+    inv_add(inv, fine_cloth, 1);
+    mes("You also find some fine cloth.");
+}

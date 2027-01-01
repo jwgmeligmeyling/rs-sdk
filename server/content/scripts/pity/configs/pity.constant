@@ -1,0 +1,2 @@
+// what the counters in pity.varp add up to when a drop is certain: 2^30, so that every /128, /512 and /1024 chance is a whole number
+^pity_certain = 1073741824

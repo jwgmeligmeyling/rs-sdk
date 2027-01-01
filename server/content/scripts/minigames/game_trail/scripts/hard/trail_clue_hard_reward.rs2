@@ -4,6 +4,7 @@ def_int $roll = 0;
 def_int $rare = 0;
 
 while ($roll < $rolls) {
+    $rare = add($rare, ~pity_trail_hard);
     // Rare drop chance was 1/21 in 2006. @https://twitter.com/JagexTide/status/1131933683714330624
     // the chances have been scaled down over time to accomodate for more uniques being in the list, there are 25 uniques in May 2004
     // 67 by 2006, (67/31) * 21 ~= 45
@@ -46,44 +47,44 @@ switch_int ($random) {
     case 17 : inv_add(trail_rewardinv, black_dragonhide_chaps, 1);
     case 18 : inv_add(trail_rewardinv, magic_shortbow, 1);
     case 19 : inv_add(trail_rewardinv, magic_longbow, 1);
-    case 20 : inv_add(trail_rewardinv, ~trail_reward_godpage);
+    case 20 : ~pity_trail_give(~trail_reward_godpage);
 }
 
 [proc,trail_clue_hard_rare]
 def_int $random = random(31);
 
 switch_int ($random) {
-    case 0 : inv_add(trail_rewardinv, robinhoodhat, 1);
-    case 1 : inv_add(trail_rewardinv, rune_full_helm_trim, 1);
-    case 2 : inv_add(trail_rewardinv, rune_platebody_trim, 1);
-    case 3 : inv_add(trail_rewardinv, rune_platelegs_trim, 1);
-    case 4 : inv_add(trail_rewardinv, rune_kiteshield_trim, 1);
-    case 5 : inv_add(trail_rewardinv, rune_full_helm_gold, 1);
-    case 6 : inv_add(trail_rewardinv, rune_platebody_gold, 1);
-    case 7 : inv_add(trail_rewardinv, rune_platelegs_gold, 1);
-    case 8 : inv_add(trail_rewardinv, rune_kiteshield_gold, 1);
-    case 9 : inv_add(trail_rewardinv, piratehat, 1);
-    case 10 : inv_add(trail_rewardinv, cavalier_brown, 1);
-    case 11 : inv_add(trail_rewardinv, cavalier_dark, 1);
-    case 12 : inv_add(trail_rewardinv, cavalier_black, 1);
-    case 13 : inv_add(trail_rewardinv, rune_full_helm_zamorak, 1);
-    case 14 : inv_add(trail_rewardinv, rune_platebody_zamorak, 1);
-    case 15 : inv_add(trail_rewardinv, rune_platelegs_zamorak, 1);
-    case 16 : inv_add(trail_rewardinv, rune_kiteshield_zamorak, 1);
-    case 17 : inv_add(trail_rewardinv, rune_full_helm_guthix, 1);
-    case 18 : inv_add(trail_rewardinv, rune_platebody_guthix, 1);
-    case 19 : inv_add(trail_rewardinv, rune_platelegs_guthix, 1);
-    case 20 : inv_add(trail_rewardinv, rune_kiteshield_guthix, 1);
-    case 21 : inv_add(trail_rewardinv, rune_full_helm_saradomin, 1);
-    case 22 : inv_add(trail_rewardinv, rune_platebody_saradomin, 1);
-    case 23 : inv_add(trail_rewardinv, rune_platelegs_saradomin, 1);
-    case 24 : inv_add(trail_rewardinv, rune_kiteshield_saradomin, 1);
+    case 0 : ~pity_trail_give(robinhoodhat, 1);
+    case 1 : ~pity_trail_give(rune_full_helm_trim, 1);
+    case 2 : ~pity_trail_give(rune_platebody_trim, 1);
+    case 3 : ~pity_trail_give(rune_platelegs_trim, 1);
+    case 4 : ~pity_trail_give(rune_kiteshield_trim, 1);
+    case 5 : ~pity_trail_give(rune_full_helm_gold, 1);
+    case 6 : ~pity_trail_give(rune_platebody_gold, 1);
+    case 7 : ~pity_trail_give(rune_platelegs_gold, 1);
+    case 8 : ~pity_trail_give(rune_kiteshield_gold, 1);
+    case 9 : ~pity_trail_give(piratehat, 1);
+    case 10 : ~pity_trail_give(cavalier_brown, 1);
+    case 11 : ~pity_trail_give(cavalier_dark, 1);
+    case 12 : ~pity_trail_give(cavalier_black, 1);
+    case 13 : ~pity_trail_give(rune_full_helm_zamorak, 1);
+    case 14 : ~pity_trail_give(rune_platebody_zamorak, 1);
+    case 15 : ~pity_trail_give(rune_platelegs_zamorak, 1);
+    case 16 : ~pity_trail_give(rune_kiteshield_zamorak, 1);
+    case 17 : ~pity_trail_give(rune_full_helm_guthix, 1);
+    case 18 : ~pity_trail_give(rune_platebody_guthix, 1);
+    case 19 : ~pity_trail_give(rune_platelegs_guthix, 1);
+    case 20 : ~pity_trail_give(rune_kiteshield_guthix, 1);
+    case 21 : ~pity_trail_give(rune_full_helm_saradomin, 1);
+    case 22 : ~pity_trail_give(rune_platebody_saradomin, 1);
+    case 23 : ~pity_trail_give(rune_platelegs_saradomin, 1);
+    case 24 : ~pity_trail_give(rune_kiteshield_saradomin, 1);
     case 25 : ~trail_clue_hard_ultrarare;
-    case 26 : inv_add(trail_rewardinv, rune_plateskirt_guthix, 1);
-    case 27 : inv_add(trail_rewardinv, rune_plateskirt_saradomin, 1);
-    case 28 : inv_add(trail_rewardinv, rune_plateskirt_zamorak, 1);
-    case 29 : inv_add(trail_rewardinv, rune_plateskirt_trim, 1);
-    case 30 : inv_add(trail_rewardinv, rune_plateskirt_gold, 1);
+    case 26 : ~pity_trail_give(rune_plateskirt_guthix, 1);
+    case 27 : ~pity_trail_give(rune_plateskirt_saradomin, 1);
+    case 28 : ~pity_trail_give(rune_plateskirt_zamorak, 1);
+    case 29 : ~pity_trail_give(rune_plateskirt_trim, 1);
+    case 30 : ~pity_trail_give(rune_plateskirt_gold, 1);
 }
 
 [proc,trail_clue_hard_ultrarare]()
@@ -104,10 +105,10 @@ if($rand = 0) { // junk table
     $rand = random(5);
 
     switch_int ($rand) {
-        case 0 : inv_add(trail_rewardinv, rune_platebody_goldplate, 1);
-        case 1 : inv_add(trail_rewardinv, rune_platelegs_goldplate, 1);
-        case 2 : inv_add(trail_rewardinv, rune_full_helm_goldplate, 1);
-        case 3 : inv_add(trail_rewardinv, rune_plateskirt_goldplate, 1);
-        case 4 : inv_add(trail_rewardinv, rune_kiteshield_goldplate, 1);
+        case 0 : ~pity_trail_give(rune_platebody_goldplate, 1);
+        case 1 : ~pity_trail_give(rune_platelegs_goldplate, 1);
+        case 2 : ~pity_trail_give(rune_full_helm_goldplate, 1);
+        case 3 : ~pity_trail_give(rune_plateskirt_goldplate, 1);
+        case 4 : ~pity_trail_give(rune_kiteshield_goldplate, 1);
     }
 }

@@ -11,6 +11,12 @@ if (npc_findhero = ^false) {
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
 ~trail_mediumcluedrop(128, npc_coord);
+if (%viking = ^viking_complete) {
+    ~pity_drop(viking_shield, 1, 128);
+    ~pity_drop(viking_helmet, 1, 128);
+}
+~pity_shared_tables(0, 1, 128);
+
 def_int $random = random(128);
 
 if ($random < 6) {
@@ -24,9 +30,15 @@ if ($random < 6) {
 } else if ($random < 12) {
     if(%viking = ^viking_complete) obj_add(npc_coord, viking_sword, 1, ^lootdrop_duration);
 } else if ($random < 13) {
-    if(%viking = ^viking_complete) obj_add(npc_coord, viking_shield, 1, ^lootdrop_duration);
+    if(%viking = ^viking_complete) {
+        obj_add(npc_coord, viking_shield, 1, ^lootdrop_duration);
+        ~pity_reset(viking_shield);
+    }
 } else if ($random < 14) {
-    if(%viking = ^viking_complete) obj_add(npc_coord, viking_helmet, 1, ^lootdrop_duration);
+    if(%viking = ^viking_complete) {
+        obj_add(npc_coord, viking_helmet, 1, ^lootdrop_duration);
+        ~pity_reset(viking_helmet);
+    }
 } else if ($random < 16) {
     obj_add(npc_coord, ~randomherb, ^lootdrop_duration);
 } else if ($random < 58) {

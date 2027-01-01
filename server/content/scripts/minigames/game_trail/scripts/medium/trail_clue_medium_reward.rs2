@@ -4,6 +4,7 @@ def_int $roll = 0;
 def_int $rare = 0;
 
 while ($roll < $rolls) {
+    $rare = add($rare, ~pity_trail_medium);
     // Rare drop chance was 1/21 in Dec 2006. https://www.reddit.com/r/2007scape/comments/3mxll7/clue_reward_mechanics_and_odds_of_rewards/, 
     // 44 items in 2006, there are 12 in May 04
     // so the chance is 1/66 ((44/14) * 21)
@@ -53,25 +54,25 @@ switch_int ($random) {
     case 23 : inv_add(trail_rewardinv, fire_battlestaff, 1);
     case 24 : inv_add(trail_rewardinv, yew_longbow, 1); // these 2 are both slightly rarer than the other stuff on the table, maybe added later?
     case 25 : inv_add(trail_rewardinv, amulet_of_power, 1);
-    case 26 : inv_add(trail_rewardinv, ~trail_reward_godpage);
+    case 26 : ~pity_trail_give(~trail_reward_godpage);
 }
 
 [proc,trail_clue_medium_rare]
 def_int $random = random(14);
 
 switch_int ($random) {
-    case 0 : inv_add(trail_rewardinv, boots_ranger, 1);
-    case 1 : inv_add(trail_rewardinv, adamant_full_helm_trim, 1);
-    case 2 : inv_add(trail_rewardinv, adamant_platebody_trim, 1);
-    case 3 : inv_add(trail_rewardinv, adamant_platelegs_trim, 1);
-    case 4 : inv_add(trail_rewardinv, adamant_kiteshield_trim, 1);
-    case 5 : inv_add(trail_rewardinv, adamant_platebody_gold, 1);
-    case 6 : inv_add(trail_rewardinv, adamant_platelegs_gold, 1);
-    case 7 : inv_add(trail_rewardinv, adamant_full_helm_gold, 1);
-    case 8 : inv_add(trail_rewardinv, adamant_kiteshield_gold, 1);
-    case 9 : inv_add(trail_rewardinv, headband_red, 1);
-    case 10 : inv_add(trail_rewardinv, headband_black, 1);
-    case 11 : inv_add(trail_rewardinv, headband_brown, 1);
-    case 12 : inv_add(trail_rewardinv, adamant_plateskirt_trim, 1);
-    case 13 : inv_add(trail_rewardinv, adamant_plateskirt_gold, 1);
+    case 0 : ~pity_trail_give(boots_ranger, 1);
+    case 1 : ~pity_trail_give(adamant_full_helm_trim, 1);
+    case 2 : ~pity_trail_give(adamant_platebody_trim, 1);
+    case 3 : ~pity_trail_give(adamant_platelegs_trim, 1);
+    case 4 : ~pity_trail_give(adamant_kiteshield_trim, 1);
+    case 5 : ~pity_trail_give(adamant_platebody_gold, 1);
+    case 6 : ~pity_trail_give(adamant_platelegs_gold, 1);
+    case 7 : ~pity_trail_give(adamant_full_helm_gold, 1);
+    case 8 : ~pity_trail_give(adamant_kiteshield_gold, 1);
+    case 9 : ~pity_trail_give(headband_red, 1);
+    case 10 : ~pity_trail_give(headband_black, 1);
+    case 11 : ~pity_trail_give(headband_brown, 1);
+    case 12 : ~pity_trail_give(adamant_plateskirt_trim, 1);
+    case 13 : ~pity_trail_give(adamant_plateskirt_gold, 1);
 }

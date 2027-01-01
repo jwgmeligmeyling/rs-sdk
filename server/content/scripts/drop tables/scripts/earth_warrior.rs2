@@ -4,6 +4,8 @@ if (npc_findhero = ^false) {
     return;
 }
 
+~pity_shared_tables(0, 2, 128);
+
 def_int $random = random(128);
 
 if ($random < 3) {

@@ -87,10 +87,31 @@ queue(trail_give_reward, 0, 0);
 
 [queue,trail_give_reward]
 def_int $slot = 0;
+def_boolean $banked = false;
+def_boolean $dropped = false;
 while ($slot < inv_size(trail_rewardinv)) {
-    if (inv_getnum(trail_rewardinv, $slot) > 0) {
-        inv_movefromslot(trail_rewardinv, inv, $slot);
+    def_int $count = inv_getnum(trail_rewardinv, $slot);
+    if ($count > 0) {
+        def_obj $item = inv_getobj(trail_rewardinv, $slot);
+        // rs-sdk: with bad luck protection a dozen uniques can come at once. What does not fit goes to the bank,
+        // and only if that is full too to the ground.
+        def_boolean $fits = inv_itemspace(inv, $item, $count, inv_size(inv));
+        if ($fits = false & inv_itemspace(bank, oc_uncert($item), $count, inv_size(bank)) = true) {
+            inv_moveitem_uncert(trail_rewardinv, bank, $item, $count);
+            $banked = true;
+        } else {
+            inv_movefromslot(trail_rewardinv, inv, $slot);
+            if ($fits = false) {
+                $dropped = true;
+            }
+        }
     }
     $slot = calc($slot + 1);
 }
 inv_clear(trail_rewardinv);
+if ($banked = true) {
+    mes("Some of your reward was sent to your bank, because you can't carry it all.");
+}
+if ($dropped = true) {
+    mes("Some of your reward fell to the ground, because your bank is full.");
+}

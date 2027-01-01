@@ -4,6 +4,8 @@ if (npc_findhero = ^false) {
     return;
 }
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
+~pity_shared_tables(0, 2, 128);
+
 def_int $random = random(128);
 
 if ($random < 13) obj_add(npc_coord, firerune, 15, ^lootdrop_duration);
