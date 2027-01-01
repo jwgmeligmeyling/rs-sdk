@@ -33,7 +33,7 @@ W.playerLoop?.add?.(1n, p);
 
 const setVar = (name: string, value: number) => p.vars[VarPlayerType.getId(name)] = value;
 const wear = (name: string) => p.getInventory(InvType.WORN)!.set(0, { id: ObjType.getId(name), count: 1 });
-setVar('viking', 10); // the Fremennik shield only drops once The Fremennik Trials is complete
+setVar('viking', 10); // the Fremennik shield and helm only drop once The Fremennik Trials is complete
 
 let got: { name: string; count: number; stackable: boolean }[] = [];
 W.addObj = (o: any) => { const t = ObjType.get(o.type); got.push({ name: t.debugname!, count: o.count, stackable: t.stackable }); };
@@ -121,10 +121,13 @@ const uniques: [npc: string, obj: string, odds: number][] = [
     ['iron_dragon', 'dragon_platelegs', 1 / 512],
     ['steel_dragon', 'dragon_platelegs', 1 / 256],
     ['kalphite_flyingqueen', 'dragon_chainbody', 1 / 128],
+    ['kalphite_flyingqueen', 'lava_battlestaff', 2 / 128],
     ['troll_general', 'granite_shield', 1 / 128],
     ['death_ig_solider_wander', 'black_claws', 1 / 128],
     ['viking_guard', 'viking_shield', 1 / 128],
-    ['viking_man2', 'viking_shield', 1 / 512]
+    ['viking_guard', 'viking_helmet', 1 / 128],
+    ['viking_man2', 'viking_shield', 1 / 512],
+    ['viking_man2', 'viking_helmet', 1 / 512]
 ];
 const results = new Map<string, Record<number, ReturnType<typeof kill>>>();
 for (const npc of new Set([...uniques.map(u => u[0]), 'king_dragon', 'goblin', 'chicken'])) {

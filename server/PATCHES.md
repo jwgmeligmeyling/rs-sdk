@@ -53,10 +53,11 @@ next sync.
       `~unique_random(total, from, to)` in `drop tables/scripts/drop_rate.rs2`, which replaces `random(total)` in the
       tables that hold a unique. Those are picked by hand, rare equipment that only npcs drop: whip, granite maul/shield,
       mystic dark/light, Slayer boots, dragon platelegs/chainbody/med helm, shield left half, dragon and rune spear,
-      black claws, Fremennik shield, and the lava battlestaff of infernal mages and aberrant spectres. Not scaled: other
-      npc-only items (Kalphite Queen's 2/128 lava battlestaff, black shields, other spears, robes) and clue scrolls.
+      black claws, Fremennik shield and helm, and the lava battlestaff. Not scaled: other npc-only items (black shields,
+      other spears, robes) and clue scrolls.
       Uniques of one monster must share one roll, or the first takes kills from the second as the rate goes up: a pre roll
-      plus a main table use `~unique_random_pre` (nechryael, gargoyle, cockatrice, aberrant spectre), and
+      plus a main table use `~unique_random_pre` (nechryael, gargoyle, cockatrice, aberrant spectre), the Kalphite Queen
+      trades two rows places to get her uniques side by side, and
       `ultrarare_getitem`/`randomjewel` roll for the `megararetable` items themselves and pass it the result.
       A vendor sync that re-takes one of those tables silently restores `random(...)`, and one that moves a row must move
       the `from`/`to` with it; a new unique needs its roll changed too.
