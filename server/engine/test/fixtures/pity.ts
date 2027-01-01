@@ -98,7 +98,7 @@ W.addNpc = () => {};
 const counting = new Map<string, boolean>();
 const pityProcs = ['pity_drop', 'pity_shared_tables', 'randomjewel', 'ultrarare_getitem', 'megararetable'].map(name => script(`[proc,${name}]`));
 for (const s of (ScriptProvider as any).scripts as InstanceType<typeof ScriptFile>[]) {
-    if (pityProcs.includes(s)) continue;
+    if (!s || pityProcs.includes(s)) continue;
     s.opcodes.forEach((op, pc) => { if (op === ScriptOpcode.GOSUB_WITH_PARAMS && pityProcs.some(x => x.id === s.intOperands[pc])) counting.set(`${s.name} ${pc}`, false); });
 }
 const gosubFrame = ScriptState.prototype.gosubFrame;
@@ -314,6 +314,8 @@ const run = (name: string, ...args: number[]) => {
 };
 const contents = (name: string) => inv(name).items.flatMap(x => (x ? Array(ObjType.get(x.id).stackable ? 1 : x.count).fill(ObjType.get(x.id).debugname!) : []));
 const reward = inv('trail_rewardinv');
+let said: string[] = [];
+(p as any).messageGame = (text: string) => said.push(text);
 
 for (const tier of ['easy', 'medium', 'hard']) {
     // the odds of one roll, from the tables themselves
@@ -349,54 +351,59 @@ for (const tier of ['easy', 'medium', 'hard']) {
         for (const o of list) for (const item of o.got) chance.set(item, (chance.get(item) ?? 0) + o.chance * part);
     }
 
-    // a casket counts for as many rolls as it has, and what is in it starts its count over
-    let most = 0;
+    // every roll of a casket counts, and one that gives an item starts its count over there and then
+    const perRoll = (item: string) => Math.max(0, Math.ceil((chance.get(item) ?? 0) * CERTAIN - 1e-3));
     for (let choice = 0; choice < 3; choice++) {
         clear();
         casket([choice]);
         const n = rolls.filter(x => x.size === gate).length;
-        most = Math.max(most, n);
         for (const [item, id] of counters) {
-            const share = p.vars[id] / CERTAIN / n, c = chance.get(item) ?? 0;
-            assert(Math.abs(share - c) <= 2 / CERTAIN, `${tier} casket: ${item} drops 1/${1 / c} a roll but counts as 1/${1 / share}`);
+            const c = chance.get(item) ?? 0;
+            assert.equal(p.vars[id], perRoll(item) * n, `${tier} casket: ${item} drops 1/${1 / c} a roll but counts as 1/${CERTAIN / (p.vars[id] / n)}`);
             if (c) covered.add(item);
         }
         for (const [list, first] of [[rare, 0], [normal, 1]] as const) {
-            for (const o of list.filter(x => x.got.length)) {
+            for (const o of list.filter(x => x.got.length)) for (let at = 0; at < n; at++) {
                 for (const id of counters.values()) p.vars[id] = 1000;
-                assert.deepEqual(casket([choice, first, ...o.dice]), o.got);
-                for (const item of o.got) assert.equal(p.vars[counters.get(item)!], 0, `${tier} casket: getting ${item} starts its count over`);
-                for (const [item, id] of counters) if (!o.got.includes(item)) assert(p.vars[id] >= 1000, `${tier} casket: ${item} keeps its count`);
+                const before = Array.from({ length: at }, () => [1, 0, 0]).flat();
+                assert.deepEqual(casket([choice, ...before, first, ...o.dice]), o.got);
+                for (const [item, id] of counters) assert.equal(p.vars[id], o.got.includes(item) ? perRoll(item) * (n - 1 - at) : 1000 + perRoll(item) * n, `${tier} casket: ${item} after ${o.got} on roll ${at + 1} of ${n}`);
             }
         }
     }
 
     // casket after casket without luck: everything still comes, on the roll it should, and reaches the player
     clear();
-    const wait = new Map([...chance].map(([item, c]) => [item, Math.ceil(1 / c / most - 1e-6)]));
-    const longest = Math.max(...wait.values());
-    for (let n = 1; n <= longest * 2; n++) {
-        const got = casket([2]);
-        const due = [...wait].filter(([, w]) => n % w === 0).map(([item]) => item);
+    const wait = new Map([...chance.keys()].map(item => [item, Math.ceil(CERTAIN / perRoll(item))]));
+    for (const [item, c] of chance) assert.equal(wait.get(item), Math.ceil(1 / c - 1e-6), `${tier} casket: ${item} on the roll its odds promise`);
+    let rolled = 0;
+    for (let n = 1; rolled <= Math.max(...wait.values()) * 2; n++) {
+        const was = rolled;
+        const got = casket([n % 3]); // caskets of every size
+        rolled += rolls.filter(x => x.size === gate).length;
+        const due = [...wait].filter(([, w]) => Math.floor(rolled / w) > Math.floor(was / w)).map(([item]) => item);
         assert.deepEqual(got.sort(), due.sort(), `${tier} casket ${n}`);
         // to the inventory as far as it fits, then to the bank, and to the ground once that is full as well
-        const room = [28, 3, 0, 0][n % 4], bankFull = n % 4 === 3;
+        const room = [28, 3, 0, 0, 1][n % 5], bankFull = n % 5 >= 3; // the last with two free slots in the bank
         inv('inv').removeAll();
         inv('bank').removeAll();
         for (let slot = room; slot < 28; slot++) inv('inv').set(slot, { id: ObjType.getId('spade'), count: 1 });
-        if (bankFull) for (let slot = 0; slot < inv('bank').capacity; slot++) inv('bank').set(slot, { id: ObjType.getId('spade'), count: 1 });
+        if (bankFull) for (let slot = 0; slot < inv('bank').capacity - (n % 5 === 4 ? 2 : 0); slot++) inv('bank').set(slot, { id: ObjType.getId('spade'), count: 1 });
         const kinds = (items: string[]) => [...new Set(items.map(x => x.replace(/^cert_/, '')))].sort(); // notes are cashed in at the bank
         const loot = kinds(contents('trail_rewardinv'));
+        said = [];
         run('[queue,trail_give_reward]');
         const given = [...contents('inv'), ...contents('bank'), ...dropped].filter(x => x !== 'spade');
         assert.deepEqual(kinds(given), loot, `${tier} casket ${n} is handed over`);
         assert.deepEqual(given.filter(x => counters.has(x)).sort(), due, `the uniques of ${tier} casket ${n} are handed over`);
+        assert.equal(said.some(x => x.includes('sent to your bank')), contents('bank').some(x => x !== 'spade'), `${tier} casket ${n}: ${said}`);
+        assert.equal(said.some(x => x.includes('fell to the ground')), dropped.length > 0, `${tier} casket ${n}: ${said}`);
         if (!bankFull) assert.deepEqual(dropped, [], `nothing of ${tier} casket ${n} is left on the ground`);
-        else if (due.length) assert(dropped.length >= due.length, `${tier} casket ${n} falls on the ground when nothing else has room`);
+        else if (due.length && n % 5 === 3) assert(dropped.length >= due.length, `${tier} casket ${n} falls on the ground when nothing else has room`);
     }
     inv('bank').removeAll();
     inv('inv').removeAll();
-    if (verbose) for (const [item, c] of chance) console.log(`  ${tier} casket: ${item} 1/${(1 / c).toFixed(1)} a roll, at the latest in casket ${wait.get(item)} of ${most} rolls`);
+    if (verbose) for (const [item, c] of chance) console.log(`  ${tier} casket: ${item} 1/${(1 / c).toFixed(1)} a roll, at the latest on roll ${wait.get(item)}`);
 }
 console.log('ok   clue caskets');
 

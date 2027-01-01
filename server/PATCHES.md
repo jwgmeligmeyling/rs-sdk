@@ -454,9 +454,10 @@ Upgrade hazards:
       - one `~pity_shared_tables(ultrarare, jewel, size)` line in every death script that can roll `~ultrarare_getitem`
         or `~randomjewel` (79 of them), and `~pity_reset` in `shared_droptables.rs2`;
       - `~pity_drop` + `~pity_reset` in every script with a unique of its own (KQ, KBD, metal dragons, Slayer monsters, …);
-      - `~pity_trail_*` in the three `trail_clue_*_reward.rs2`, `~pity_trail_received` in `trail_complete`, and
-        `[trail_rewardinv]` at `size=64` in `player.inv` (9 upstream), because many clue uniques can come due at once.
-        For the same reason `[queue,trail_give_reward]` sends what the player cannot carry to the bank (upstream: ground);
+      - `~pity_trail_*` in the three `trail_clue_*_reward.rs2`: one before each roll, and `~pity_trail_give` instead of
+        `inv_add(trail_rewardinv, ...)` for the uniques in the tables. Also `[trail_rewardinv]` at
+        `size=64` in `player.inv` (9 upstream), because many clue uniques can come due at once. For the same reason
+        `[queue,trail_give_reward]` sends what the player cannot carry to the bank (upstream: ground);
       - `~pity_shade_cloth` and `~pity_reset(fine_cloth)` in `mortton_catacombs.rs2`.
 
       The odds are written out a second time in those lines: **change a drop table and its pity line together.**
