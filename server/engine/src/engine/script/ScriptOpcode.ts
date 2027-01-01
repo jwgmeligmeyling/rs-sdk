@@ -458,7 +458,8 @@ export const enum ScriptOpcode {
     IRONMAN_SHOP_BUY = 10013, // rs-sdk: bought one item from a shop
     IRONMAN_PVP_XP = 10014, // rs-sdk: combat xp gained from attacking another player
     IRONMAN_OBJ_USED = 10015, // rs-sdk: used up the active ground obj without picking it up
-    IRONMAN_SHOP_SELL = 10016 // rs-sdk: sold one item to a shop
+    IRONMAN_SHOP_SELL = 10016, // rs-sdk: sold one item to a shop
+    MAP_DROP_RATE = 10017 // rs-sdk: drop rate multiplier of this world
 }
 
 export const ScriptOpcodeMap: Map<string, number> = new Map([
@@ -890,6 +891,7 @@ export const ScriptOpcodeMap: Map<string, number> = new Map([
     ['IRONMAN_PVP_XP', ScriptOpcode.IRONMAN_PVP_XP],
     ['IRONMAN_OBJ_USED', ScriptOpcode.IRONMAN_OBJ_USED],
     ['IRONMAN_SHOP_SELL', ScriptOpcode.IRONMAN_SHOP_SELL],
+    ['MAP_DROP_RATE', ScriptOpcode.MAP_DROP_RATE],
     ['GETTIMESPENT', ScriptOpcode.GETTIMESPENT],
     ['TIMESPENT', ScriptOpcode.TIMESPENT]
 ]);

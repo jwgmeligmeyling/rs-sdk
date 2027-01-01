@@ -1,0 +1,46 @@
+// rs-sdk: a random($total) for drop tables with a unique in them. The rolls $from up to (not including) $to are the
+// unique's, and come up map_drop_rate times as often, until they are the only ones left. The other rolls share
+// what remains in their usual proportions. With a drop rate of 1 this is the same as random($total).
+[proc,unique_random](int $total, int $from, int $to)(int)
+def_int $weight = sub($to, $from);
+if (random($total) < multiply($weight, map_drop_rate)) {
+    return(add($from, random($weight)));
+}
+def_int $roll = random(sub($total, $weight));
+if ($roll >= $from) {
+    return(add($roll, $weight));
+}
+return($roll);
+
+// rs-sdk: for monsters with a unique in a pre roll as well as in the main table. Returns a random($pre_total), of which the
+// rolls below $pre are uniques that end the kill, and a random($total) with a unique at $from up to $to.
+// The two are scaled as one, or the pre roll would leave ever fewer kills for the other as the drop rate goes up.
+// The first number is $pre for every roll that isn't one of its uniques.
+[proc,unique_random_pre](int $pre_total, int $pre, int $total, int $from, int $to)(int, int)
+def_int $weight = sub($to, $from);
+def_int $rest = sub($pre_total, $pre);
+def_int $first = multiply($pre, $total);
+def_int $second = multiply($rest, $weight);
+def_int $roll = ~unique_random(multiply($pre_total, $total), 0, add($first, $second));
+if ($roll < $first) {
+    return(divide($roll, $total), 0);
+}
+$roll = divide(sub($roll, $first), $rest);
+if ($roll < $weight) {
+    return($pre, add($from, $roll));
+}
+$roll = sub($roll, $weight);
+if ($roll >= $from) {
+    return($pre, add($roll, $weight));
+}
+return($pre, $roll);
+
+// rs-sdk: obj_add for loot that isn't added by the npc's own ai_queue, which is where the engine multiplies stacks.
+[proc,loot_add](coord $coord, namedobj $obj, int $count)
+if ($obj = null) {
+    return;
+}
+if (oc_stackable($obj) = true) {
+    $count = multiply($count, map_drop_rate);
+}
+obj_add($coord, $obj, $count, ^lootdrop_duration);

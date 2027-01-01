@@ -7,7 +7,7 @@ if (npc_findhero = ^false) {
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
 // pre-roll, listed on http://runehq.com on 5 Feb 2005; the rate is the other monsters'
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_gloves_light, 1, ^lootdrop_duration);
     return;
 }
@@ -49,7 +49,7 @@ if (npc_findhero = ^false) {
 // Default drop from config.
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 71, 72);
 
 if ($random < 22) {
     obj_add(npc_coord, ~randomherb, ^lootdrop_duration);
@@ -102,7 +102,7 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 ~trail_easycluedrop(128, npc_coord);
 
 // pre-roll
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_gloves_dark, 1, ^lootdrop_duration);
     return;
 }
@@ -164,7 +164,7 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // the level is from https://web.archive.org/web/20050212065812/http://www.tip.it/runescape/index.php?rs2monster_id=422; the rate is a later one
 ~trail_mediumcluedrop(128, npc_coord);
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 13, 14);
 
 if ($random < 4) {
     obj_add(npc_coord, steel_axe, 1, ^lootdrop_duration);
@@ -214,7 +214,7 @@ if (npc_findhero = ^false) {
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
 // pre-roll
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_hat_light, 1, ^lootdrop_duration);
     return;
 }
@@ -270,7 +270,7 @@ if (npc_findhero = ^false) {
 
 obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 104, 105);
 if ($random < 7) {
     obj_add(npc_coord, coins, 10, ^lootdrop_duration);
 } else if ($random < 36) {
@@ -329,7 +329,7 @@ if (npc_findhero = ^false) {
 // the level is from https://web.archive.org/web/20050212065652/http://www.tip.it/runescape/index.php?rs2monster_id=424; the rate is a later one
 ~trail_hardcluedrop(128, npc_coord);
 
-def_int $random = random(128);
+def_int $random = ~unique_random(128, 23, 24);
 
 if ($random < 11) {
     obj_add(npc_coord, steel_battleaxe, 1, ^lootdrop_duration);
@@ -382,7 +382,7 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 ~trail_hardcluedrop(128, npc_coord);
 
 // pre roll
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_robe_top_light, 1, ^lootdrop_duration);
     return;
 }
@@ -448,7 +448,7 @@ obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
 // the level is from https://web.archive.org/web/20050212070057/http://www.tip.it/runescape/index.php?rs2monster_id=425; the rate is a later one
 ~trail_hardcluedrop(128, npc_coord);
 
-if (random(512) = 0) {
+if (~unique_random(512, 0, 1) = 0) {
     obj_add(npc_coord, mystic_robe_bottom_light, 1, ^lootdrop_duration);
     return;
 }

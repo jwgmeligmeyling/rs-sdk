@@ -108,6 +108,10 @@ Running the server locally has many advantages, primary being the ability to set
 
 You can set tickrate in `server/engine/.env` via the `NODE_TICKRATE` variable (default is 400ms, try 200ms or 30ms for faster gameplay, especially useful for headless testing). You can also change it at runtime with the in-game `::speed <ms>` command (minimum 20ms, doesn't persist across restarts).
 
+XP and loot can be scaled the same way. `NODE_XPRATE` multiplies XP (default 25) and `NODE_SLAYER_XPRATE` Slayer XP (default 10). `NODE_DROPRATE` multiplies monster drops (default 1, whole numbers): unique drops such as the abyssal whip, mystic robes or dragon chainbody become that many times more likely, and stackable drops such as coins, runes, arrows and noted items are that many times larger. A monster's other drops make room for its uniques, so at a very high rate the uniques are all it drops. Clue scrolls keep their normal odds.
+
+All three can also be set as `xpRate`, `slayerXpRate` and `dropRate` under `node` in `server/engine/data/config/world.json`. A value in `.env` wins over that file, and the first start copies it there, so go back to normal drops with `NODE_DROPRATE=1` rather than by removing the line. Restart the server after changing them. If you updated a checkout that you had already run, also run `bun run build` in `server/engine` once, or unique drops keep their old odds.
+
 The chat profanity filter can be disabled with `NODE_PROFANITY_FILTER=false` (default on). The server censors chat before broadcasting and injects the setting into the browser client; headless lite runners have no config channel from the server, so also set `PROFANITY_FILTER=false` in the bot's `bot.env` (or process env) to stop their local re-censoring.
 
 You want all three of these running: 

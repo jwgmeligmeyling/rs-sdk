@@ -43,57 +43,57 @@ if(inv_total(worn, excalibur) = 0) { // if this was queued we'll need to regain 
     }
     p_teleport($dest); // walking speed in osrs, can't do that here and match death timing
     gosub(npc_death);
-    obj_add(npc_coord, npc_param(death_drop), 1, ^lootdrop_duration);
+    ~loot_add(npc_coord, npc_param(death_drop), 1);
     def_int $random = random(128);
     if ($random < 5) {
-        obj_add(npc_coord, iron_full_helm, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, iron_full_helm, 1);
     } else if ($random < 9) {
-        obj_add(npc_coord, iron_dagger, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, iron_dagger, 1);
     } else if ($random < 12) {
-        obj_add(npc_coord, iron_kiteshield, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, iron_kiteshield, 1);
     } else if ($random < 14) {
-        obj_add(npc_coord, steel_longsword, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, steel_longsword, 1);
     } else if ($random < 20) {
-        obj_add(npc_coord, iron_arrow, 3, ^lootdrop_duration);
+        ~loot_add(npc_coord, iron_arrow, 3);
     } else if ($random < 23) {
-        obj_add(npc_coord, firerune, 15, ^lootdrop_duration);
+        ~loot_add(npc_coord, firerune, 15);
     } else if ($random < 26) {
-        obj_add(npc_coord, waterrune, 7, ^lootdrop_duration);
+        ~loot_add(npc_coord, waterrune, 7);
     } else if ($random < 29) {
-        obj_add(npc_coord, lawrune, 2, ^lootdrop_duration);
+        ~loot_add(npc_coord, lawrune, 2);
     } else if ($random < 31) {
-        obj_add(npc_coord, steel_arrow, 10, ^lootdrop_duration);
+        ~loot_add(npc_coord, steel_arrow, 10);
     } else if ($random < 33) {
-        obj_add(npc_coord, mindrune, 3, ^lootdrop_duration);
+        ~loot_add(npc_coord, mindrune, 3);
     } else if ($random < 35) {
-        obj_add(npc_coord, cosmicrune, 2, ^lootdrop_duration);
+        ~loot_add(npc_coord, cosmicrune, 2);
     } else if ($random < 37) {
-        obj_add(npc_coord, naturerune, 6, ^lootdrop_duration);
+        ~loot_add(npc_coord, naturerune, 6);
     } else if ($random < 38) {
-        obj_add(npc_coord, chaosrune, 2, ^lootdrop_duration);
+        ~loot_add(npc_coord, chaosrune, 2);
     } else if ($random < 39) {
-        obj_add(npc_coord, deathrune, 2, ^lootdrop_duration);
+        ~loot_add(npc_coord, deathrune, 2);
     } else if ($random < 46) {
-        obj_add(npc_coord, ~randomherb, ^lootdrop_duration);
+        ~loot_add(npc_coord, ~randomherb);
     } else if ($random < 64) {
-        obj_add(npc_coord, coins, 26, ^lootdrop_duration); // todo: seed drop table, can't find any sources for how much gp it would of been
+        ~loot_add(npc_coord, coins, 26); // todo: seed drop table, can't find any sources for how much gp it would of been
     } else if ($random < 78) {
-        obj_add(npc_coord, coins, 38, ^lootdrop_duration);
+        ~loot_add(npc_coord, coins, 38);
     } else if ($random < 88) {
-        obj_add(npc_coord, coins, 52, ^lootdrop_duration);
+        ~loot_add(npc_coord, coins, 52);
     } else if ($random < 96) {
-        obj_add(npc_coord, coins, 15, ^lootdrop_duration);
+        ~loot_add(npc_coord, coins, 15);
     } else if ($random < 102) {
-        obj_add(npc_coord, coins, 8, ^lootdrop_duration);
+        ~loot_add(npc_coord, coins, 8);
     } else if ($random < 104) {
-        obj_add(npc_coord, coins, 88, ^lootdrop_duration);
+        ~loot_add(npc_coord, coins, 88);
     } else if ($random < 115) {
-        obj_add(npc_coord, limpwurt_root, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, limpwurt_root, 1);
     } else if ($random < 121) {
-        obj_add(npc_coord, beer, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, beer, 1);
     } else if ($random < 123) {
-        obj_add(npc_coord, body_talisman, 1, ^lootdrop_duration);
+        ~loot_add(npc_coord, body_talisman, 1);
     } else if ($random < 126) {
-        obj_add(npc_coord, ~randomjewel, ^lootdrop_duration);
+        ~loot_add(npc_coord, ~randomjewel);
     }
 }
